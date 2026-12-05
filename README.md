@@ -1,4 +1,4 @@
-
+﻿
 # On-chain Agent Patterns
 
 [![Tests](https://github.com/meekail1996-a11y/miki-onchain-agent-patterns/actions/workflows/tests.yml/badge.svg)](https://github.com/meekail1996-a11y/miki-onchain-agent-patterns/actions/workflows/tests.yml) [![Latest Release](https://img.shields.io/github/v/release/meekail1996-a11y/miki-onchain-agent-patterns)](https://github.com/meekail1996-a11y/miki-onchain-agent-patterns/releases)
@@ -11,7 +11,7 @@ An AI agent may propose an action, but it should not receive unrestricted permis
 
 > **Core principle:** The Planner proposes. The Executor enforces.
 
-[Architecture](#architecture) · [Patterns](#patterns) · [Security Model](#security-model) · [Quick Start](#quick-start) · [Testing](#testing) · [Roadmap](#roadmap) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security Policy](SECURITY.md)
+[Architecture](#architecture) Â· [Patterns](#patterns) Â· [Security Model](#security-model) Â· [Quick Start](#quick-start) Â· [Testing](#testing) Â· [Roadmap](#roadmap) Â· [Changelog](CHANGELOG.md) Â· [Contributing](CONTRIBUTING.md) Â· [Security Policy](SECURITY.md)
 
 ---
 
@@ -58,7 +58,7 @@ The optional policy or review layer is an architectural possibility, not a claim
 
 ## Patterns
 
-### Pattern 1 — Planner / Executor
+### Pattern 1 â€” Planner / Executor
 
 **Contract:** `contracts/Pattern1_PlannerExecutor.sol`
 
@@ -89,7 +89,7 @@ The Executor validates the signature, checks the expected nonce and deadline, an
 - A compromised signer key can authorize malicious Intents.
 - The signer authorizes the exact Intent, but signature verification does not establish that the intended action is safe.
 
-### Pattern 2 — Bounded Autonomy
+### Pattern 2 â€” Bounded Autonomy
 
 **Contract:** `contracts/Pattern2_BoundedAutonomy.sol`
 
@@ -115,13 +115,13 @@ A targeted adversarial test checks an attempt to bypass the daily cap through re
 
 **Limitations:**
 
-- The native daily cap tracks `intent.value` only. A separate per-token cap bounds a direct `transfer` of a registered token by its declared amount; token movement outside that path — a pre-existing allowance, or a target that pulls with `transferFrom` — is bounded by neither cap.
+- The native daily cap tracks `intent.value` only. A separate per-token cap bounds a direct `transfer` of a registered token by its declared amount; token movement outside that path â€” a pre-existing allowance, or a target that pulls with `transferFrom` â€” is bounded by neither cap.
 - Administration is centralized in a single `immutable` admin address; there is no transfer or renounce path, so losing the key permanently loses administrative control.
 - Multisig administration and timelocked changes are not implemented.
 - The allowlist restricts destination addresses but does not validate the safety of individual functions or calldata.
 - The reentrancy test covers specific attack scenarios, not every possible vulnerability.
 
-### Pattern 3 — Multi-Agent Arbitration
+### Pattern 3 â€” Multi-Agent Arbitration
 
 **Contract:** `contracts/Pattern3_MultiAgentArbitration.sol`
 
@@ -173,7 +173,7 @@ The signer authorizes the Intent using an EIP-712 signature. Registered agents p
 - There is no target allowlist or daily spending cap in Pattern 3.
 - The pattern demonstrates controlled arbitration, not decentralized consensus.
 
-## Case Study — Constrained Treasury Payment
+## Case Study â€” Constrained Treasury Payment
 
 ### Scenario
 
@@ -181,9 +181,9 @@ Imagine a treasury application that uses an AI agent to prepare a payment of 0.2
 
 The AI agent analyzes the request and proposes the payment. However, the application must not treat the agent's recommendation as sufficient authorization to move funds.
 
-The project’s three patterns demonstrate different ways to constrain this workflow.
+The projectâ€™s three patterns demonstrate different ways to constrain this workflow.
 
-### Pattern 1 — Signed Execution
+### Pattern 1 â€” Signed Execution
 
 1. The Planner prepares an Intent containing the destination, amount, calldata, nonce, and deadline.
 2. The authorized signer signs the exact Intent using EIP-712.
@@ -194,7 +194,7 @@ The project’s three patterns demonstrate different ways to constrain this work
 
 **Remaining risk:** Pattern 1 does not restrict destination addresses or impose a daily spending cap. A compromised signer key could authorize an unsafe payment.
 
-### Pattern 2 — Bounded Execution
+### Pattern 2 â€” Bounded Execution
 
 The same payment is processed through Pattern 2.
 
@@ -210,7 +210,7 @@ If these checks pass, spending is recorded before the external call and executio
 
 **Remaining risk:** The native cap tracks `intent.value`. A separate per-token cap bounds direct `transfer` calls for registered tokens by their declared amount. Neither cap covers token movement through pre-existing allowances or indirect `transferFrom` calls by approved targets. The allowlist also does not establish that every function or calldata sent to an approved target is safe.
 
-### Pattern 3 — Multi-Agent Arbitration
+### Pattern 3 â€” Multi-Agent Arbitration
 
 In a governance-oriented workflow, a registered agent can submit a payment proposal backed by a valid signed Intent.
 
@@ -247,7 +247,7 @@ The patterns are educational reference designs, not interchangeable production-r
 **Key takeaway:** An AI agent may propose a payment, but authorization and execution constraints must be enforced independently of the agent's reasoning.
 
 This case study is illustrative. It does not claim that a live treasury integration or production payment deployment has been implemented or tested.
-## What a Signature Does — and Does Not — Prove
+## What a Signature Does â€” and Does Not â€” Prove
 
 An EIP-712 signature binds authorization to the specified typed-data fields and signing domain.
 
@@ -314,7 +314,7 @@ The Python signer includes input validation and a mainnet signing guard. Mainnet
 
 This repository is an educational reference for the patterns that connect an AI agent to smart contracts: a signed planner/executor, a bounded executor with an allowlist and a daily cap, and multi-agent arbitration.
 
-It is not an independently audited codebase and it is not ready for production use. The tests and the static-analysis results in `docs/security.md` show that specific, named scenarios behave as documented. They do not prove the absence of vulnerabilities, and no such guarantee is made — passing tests and a curated Slither report are evidence about the scenarios that were exercised, not a statement about every reachable state.
+It is not an independently audited codebase and it is not ready for production use. The tests and the static-analysis results in `docs/security.md` show that specific, named scenarios behave as documented. They do not prove the absence of vulnerabilities, and no such guarantee is made â€” passing tests and a curated Slither report are evidence about the scenarios that were exercised, not a statement about every reachable state.
 
 Using these patterns with real funds requires, at minimum: an independent security review, stronger access control than a single `immutable` admin, a multisig and/or timelock for administrative actions, and coverage for the transfer of ERC-20 assets: the per-token cap covers a direct `transfer` of a registered token only, and an allowance that already exists bypasses it.
 
@@ -322,10 +322,11 @@ Using these patterns with real funds requires, at minimum: an independent securi
 
 | Component | Implementation | Tests |
 |---|---|---|
-| Pattern 1 — Planner / Executor | Present | Present |
-| Pattern 2 — Bounded Autonomy | Present | Present |
-| Pattern 3 — Multi-Agent Arbitration | Present | Present |
+| Pattern 1 â€” Planner / Executor | Present | Present |
+| Pattern 2 â€” Bounded Autonomy | Present | Present |
+| Pattern 3 â€” Multi-Agent Arbitration | Present | Present |
 | Python Intent signer | Present | Present |
+| Persistent agent (dry run) | Present | Present |
 
 The presence of test files does not, by itself, establish that tests have passed. Run the commands in the Testing section or inspect the GitHub Actions results to verify the current status.
 
@@ -353,21 +354,21 @@ no deployment are required; only the first dependency install needs network acce
 
 ```bash
 git submodule update --init --recursive
-forge test                                   # 112 Solidity tests
+forge test                                   # 123 Solidity tests
 python -m pip install -r requirements.txt    # first run only
-python -m unittest discover -s tests -v      # 7 Python tests
+python -m unittest discover -s tests -v      # 195 Python tests
 ```
 
 Expected tail of the Solidity run:
 
 ```text
-Ran 9 test suites in 64.95s (65.62s CPU time): 112 tests passed, 0 failed, 0 skipped (112 total tests)
+Ran 10 test suites in 61.33s (62.76s CPU time): 123 tests passed, 0 failed, 0 skipped (123 total tests)
 ```
 
 Expected tail of the Python run:
 
 ```text
-Ran 7 tests in 0.120s
+Ran 195 tests in 8.629s
 
 OK
 ```
@@ -382,7 +383,7 @@ What each suite is worth running for:
 | `forge test --match-path test/Pattern2Fuzz.t.sol` | daily spending-cap accounting under random inputs (256 runs per property) |
 | `forge test --match-path test/Pattern2Invariant.t.sol` | sequence-level invariants over random days, values, cap changes, pause/resume and token transfers: no execution leaves the recorded spend above the cap in force at that moment, none succeeds while paused, the nonce advances once per successful execution, the balance matches the outflow the target actually received, and today's token spend never exceeds a non-zero token cap (256 runs, 128k calls) |
 | `forge test --match-path test/AttackComparison.t.sol` | the same stolen-key attack against all three patterns: Pattern 1 drains at once, Pattern 2 is held to the cap and then drained over days, Pattern 3 needs a second agent |
-| `python -m unittest discover -s tests -v` | EIP-712 digest parity between the Python signer and the Solidity contract |
+| `python -m unittest discover -s tests -v` | EIP-712 digest parity between the Python signer and the Solidity contract, plus the dry-run agent's address validation, calldata encoding, config precedence and policy loop |
 
 The signing script is interactive with the environment, not with a wallet prompt. If
 you run it unconfigured it fails fast instead of guessing:
@@ -412,6 +413,27 @@ python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
 ```
 
+### Run the agent demo (dry run)
+
+`agent/` is a read-only agent loop over a deployed Pattern 2 executor. It proposes a
+metered ERC-20 transfer, reads the executor's policy, evaluates the proposal, records
+it in SQLite and writes a JSON report. It never signs, sends or broadcasts a
+transaction: `agent/config/agent.json` must keep `"dry_run": true` for a run to start
+at all, and there is no flag that turns that off.
+
+```bash
+python -m pip install -r agent/requirements.txt   # first run only
+export BASE_SEPOLIA_RPC_URL="https://your-base-sepolia-endpoint"
+python -m agent.main                              # one cycle
+python -m agent.main --loop                       # repeat every interval_seconds
+```
+
+The RPC endpoint comes from `BASE_SEPOLIA_RPC_URL`, never from a committed file. The
+shipped config has zero addresses, so an unconfigured run stops with an explanatory
+error instead of reading a policy from an empty account. A rejected transfer is a
+normal recorded outcome, not a failure. See [agent/README.md](agent/README.md) for
+configuration, report fields and limits.
+
 ### Sign a test Intent
 
 Refer to the Python signer documentation and example configuration before running the signing script.
@@ -432,8 +454,8 @@ Run the Python test suite:
 python -m unittest discover -s tests -v
 ```
 
-Or run all four checks CI runs — Solidity, Python, the release-workflow harness and the
-documentation guard — with one command:
+Or run all four checks CI runs â€” Solidity, Python, the release-workflow harness and the
+documentation guard â€” with one command:
 
 ```bash
 bash scripts/verify_all.sh
@@ -455,9 +477,9 @@ Five targeted mutations were applied to `contracts/Pattern2_BoundedAutonomy.sol`
 | M4 | removed the `intent.data.length != 68` check | 1 |
 | M5 | removed the `returned != 1` check on the token's return value | 2 |
 
-- **M1** showed that recording spend is what the accounting assertions actually guard. With the line gone, 14 tests failed — including the fuzz cases that compare `dailySpent` against the value actually transferred — while the tests that only assert a revert above the cap stayed green. The two layers are independent: bounding a single transaction does not prove that spend is recorded.
+- **M1** showed that recording spend is what the accounting assertions actually guard. With the line gone, 14 tests failed â€” including the fuzz cases that compare `dailySpent` against the value actually transferred â€” while the tests that only assert a revert above the cap stayed green. The two layers are independent: bounding a single transaction does not prove that spend is recorded.
 - **M2** showed that the daily reset is what makes the cap available again. Six tests failed; five of them reverted with `SpendingCapExceeded()` before any assertion ran, because yesterday's spend was still counted. A reset that forgets to clear the counter is a functional bug, not a cosmetic one.
-- **M3** showed that the charge line *is* the token bound: with it gone, eight tests failed, including the shared-budget case, the moved-token cases and the recorded event, and none of the revert assertions caught it — they only bound a single call.
+- **M3** showed that the charge line *is* the token bound: with it gone, eight tests failed, including the shared-budget case, the moved-token cases and the recorded event, and none of the revert assertions caught it â€” they only bound a single call.
 - **M4** left exactly one failure, `test_MalformedTokenCallReverts`. That is the only test pinning the length rule, which is the right shape: one line, one assertion.
 - **M5** left two failures, the `false` and non-boolean returns. The empty-return case still failed on the length check, so it is pinned by a different line and the two mutations are independent.
 - After each mutation the original file was restored, its checksum matched the pre-mutation copy, and the then-current suite (110 tests at that time) passed with no failures.
@@ -470,11 +492,11 @@ These are five targeted mutations, not a mutation-testing campaign. They show th
 
 | Pattern | What the stolen key achieves | Assertion in the test |
 |---|---|---|
-| 1 — Planner / Executor | Drains the whole 5 ETH in one Intent | `attacker.balance == 5 ether` |
-| 2 — Bounded Autonomy | Cannot target a non-allowlisted address and cannot exceed the 1 ETH daily cap, but draining 3 ETH still takes only three days | `treasury.balance == 1 ether`, contract keeps `4 ether` |
-| 3 — Multi-Agent Arbitration | Cannot execute alone: one agent's approval is below quorum, and direct execution is disabled | `balance == 5 ether`, `nonce == 0` |
+| 1 â€” Planner / Executor | Drains the whole 5 ETH in one Intent | `attacker.balance == 5 ether` |
+| 2 â€” Bounded Autonomy | Cannot target a non-allowlisted address and cannot exceed the 1 ETH daily cap, but draining 3 ETH still takes only three days | `treasury.balance == 1 ether`, contract keeps `4 ether` |
+| 3 â€” Multi-Agent Arbitration | Cannot execute alone: one agent's approval is below quorum, and direct execution is disabled | `balance == 5 ether`, `nonce == 0` |
 
-The third row is the honest boundary of the second: a daily cap is a rate limit, not a barrier. It converts an instant total loss into a predictable, slow loss, which is exactly the trade-off a bounded-autonomy design is asked to make — and why the patterns compose rather than replace each other.
+The third row is the honest boundary of the second: a daily cap is a rate limit, not a barrier. It converts an instant total loss into a predictable, slow loss, which is exactly the trade-off a bounded-autonomy design is asked to make â€” and why the patterns compose rather than replace each other.
 
 ## Roadmap
 

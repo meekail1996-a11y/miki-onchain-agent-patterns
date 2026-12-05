@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail when published documentation drifts from the test suite.
 
-Three classes of claim are checked:
+Four classes of claim are checked:
 
 1. Every `test_*` or `invariant_*` name mentioned in the documentation must exist in
    the Foundry suite. A renamed or deleted test must not leave a document pointing at
@@ -10,6 +10,10 @@ Three classes of claim are checked:
    "82 Solidity tests", "82 tests, 0 failures") must equal the number Foundry reports.
 3. Every suite count ("Ran 8 test suites") must equal the number of test contracts
    Foundry reports.
+4. Every Python test count ("7 Python tests", "Ran 7 tests in 0.120s") must equal the
+   number of `test*` methods in `tests/test*.py`, which is what
+   `python -m unittest discover -s tests` collects. Counting the definitions keeps the
+   expected total coming from the suite instead of a number written into this file.
 
 Foundry runs every `invariant_*` function of a contract inside a single test, so an
 invariant contract counts as one test and not one per invariant. The count here mirrors
@@ -61,6 +65,17 @@ COUNT_CLAIMS = [
     re.compile(r"(\d+) Solidity tests"),  # README feature line, grant prior work
 ]
 SUITE_CLAIMS = [re.compile(r"Ran (\d+) test suites")]
+
+# Python counts are written in two shapes in the README. `unittest discover` collects
+# every `test*` method in `tests/test*.py`, so the expected total is counted from those
+# files rather than hardcoded here.
+PYTHON_TEST_DEF = re.compile(
+    r"^\s*(?:async\s+)?def (test[A-Za-z0-9_]*)\s*\(", re.MULTILINE
+)
+PYTHON_COUNT_CLAIMS = [
+    re.compile(r"(\d+) Python tests"),  # README command comment
+    re.compile(r"Ran (\d+) tests in"),  # Python unittest run output
+]
 
 
 def find_forge() -> str:
@@ -123,8 +138,25 @@ def suite_contents() -> tuple[set[str], int, list[str]]:
     return known, total, suites
 
 
+def python_test_count() -> int:
+    """Count the `test*` methods `unittest discover` would collect."""
+    total = 0
+    for path in sorted((ROOT / "tests").glob("test*.py")):
+        total += len(PYTHON_TEST_DEF.findall(path.read_text(encoding="utf-8")))
+    if not total:
+        sys.exit(
+            "check_doc_claims: no Python tests parsed; is the tests/ layout intact?"
+        )
+    return total
+
+
 def claim_failures(
-    doc: str, text: str, known: set[str], total: int, suite_count: int
+    doc: str,
+    text: str,
+    known: set[str],
+    total: int,
+    suite_count: int,
+    python_total: int,
 ) -> list[str]:
     failures: list[str] = []
 
@@ -148,6 +180,15 @@ def claim_failures(
                 failures.append(
                     f"{doc}: claims {claimed} test suites, `forge test` runs "
                     f"{suite_count} (matched {pattern.pattern!r})"
+                )
+
+    for pattern in PYTHON_COUNT_CLAIMS:
+        for raw in pattern.findall(text):
+            claimed = int(raw)
+            if claimed != python_total:
+                failures.append(
+                    f"{doc}: claims {claimed} Python tests, the suite has "
+                    f"{python_total} (matched {pattern.pattern!r})"
                 )
 
     return failures
@@ -182,6 +223,10 @@ def self_test() -> int:
         ),
         ("coverage paragraph", "the 82-test suite, statements 96.00%", 0),
         ("feature line", "82 Solidity tests and 7 Python tests", 0),
+        ("python run output, current count", "Ran 7 tests in 0.120s", 0),
+        ("python count comment, current count", "# 7 Python tests", 0),
+        ("python run output, stale count", "Ran 72 tests in 2.734s", 1),
+        ("python count comment, stale count", "# 72 Python tests", 1),
         ("stale suite count", "Ran 7 test suites in 20.27s", 1),
         ("existing test name", "asserted in test_RealOne", 0),
         ("invented test name", "asserted in test_DoesNotExist", 1),
@@ -190,7 +235,9 @@ def self_test() -> int:
 
     problems = 0
     for description, text, expected in cases:
-        failures = claim_failures("fixture.md", text, known, total=82, suite_count=8)
+        failures = claim_failures(
+            "fixture.md", text, known, total=82, suite_count=8, python_total=7
+        )
         if len(failures) != expected:
             problems += 1
             print(
@@ -211,6 +258,7 @@ def main() -> int:
         return self_test()
 
     known, total, suites = suite_contents()
+    python_total = python_test_count()
     failures: list[str] = []
 
     for doc in documents():
@@ -219,19 +267,29 @@ def main() -> int:
             failures.append(f"{doc}: listed as a checked document but does not exist")
             continue
         failures.extend(
-            claim_failures(doc, path.read_text(encoding="utf-8"), known, total, len(suites))
+            claim_failures(
+                doc,
+                path.read_text(encoding="utf-8"),
+                known,
+                total,
+                len(suites),
+                python_total,
+            )
         )
 
     if failures:
         print("Documentation and test suite disagree:\n")
         for failure in failures:
             print(f"  - {failure}")
-        print(f"\nSuite size: {total} tests in {len(suites)} suites.")
+        print(
+            f"\nSuite size: {total} tests in {len(suites)} suites, "
+            f"{python_total} Python tests."
+        )
         return 1
 
     print(
-        f"OK: {total} tests in {len(suites)} suites, every referenced test name "
-        "and every count matches the docs."
+        f"OK: {total} tests in {len(suites)} suites and {python_total} Python tests, "
+        "every referenced test name and every count matches the docs."
     )
     return 0
 

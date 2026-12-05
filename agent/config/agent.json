@@ -1,0 +1,23 @@
+{
+  "network": {
+    "rpc_url": "",
+    "expected_chain_id": 84532
+  },
+  "contracts": {
+    "executor_address": "0x0000000000000000000000000000000000000000",
+    "token_address": "0x0000000000000000000000000000000000000000"
+  },
+  "identity": {
+    "expected_executor_code_hash": "",
+    "expected_token_code_hash": "",
+    "expected_agent_signer": "",
+    "expected_admin": "",
+    "allow_proxies": false
+  },
+  "agent": {
+    "recipient_address": "0x0000000000000000000000000000000000000000",
+    "transfer_amount": "1000000",
+    "interval_seconds": 86400,
+    "dry_run": true
+  }
+}

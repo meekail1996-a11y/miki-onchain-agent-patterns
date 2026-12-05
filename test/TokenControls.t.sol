@@ -513,7 +513,20 @@ contract TokenControlsTest is Test {
         bounded.setTokenCap(address(token), 40e18);
         assertEq(bounded.tokenCapPerDay(address(token)), 40e18, "a cap equal to spend is allowed");
     }
+function test_AddMeteredTokenRejectsReRegistrationBelowSpent() public {
+    MeterToken token = new MeterToken();
+    token.mint(address(bounded), 1_000e18);
+    bounded.addTarget(address(token));
+    bounded.addMeteredToken(address(token), 100e18);
 
+    assertTrue(_meteredTransfer(address(token), 40e18, 0), "spend 40");
+
+    vm.expectRevert(Pattern2_BoundedAutonomy.TokenCapBelowSpent.selector);
+    bounded.addMeteredToken(address(token), 39e18);
+
+    assertEq(bounded.tokenCapPerDay(address(token)), 100e18, "original cap remains");
+    assertEq(bounded.tokenSpentToday(address(token)), 40e18, "spend remains unchanged");
+}
     /// Zero is the stop switch, and it stays available after the token has spent today.
     function test_SetTokenCapZeroStopsTokenEvenAfterSpend() public {
         MeterToken token = new MeterToken();
