@@ -318,6 +318,51 @@ It is not an independently audited codebase and it is not ready for production u
 
 Using these patterns with real funds requires, at minimum: an independent security review, stronger access control than a single `immutable` admin, a multisig and/or timelock for administrative actions, and coverage for the transfer of ERC-20 assets: the per-token cap covers a direct `transfer` of a registered token only, and an allowance that already exists bypasses it.
 
+## Live Base Sepolia Demo
+
+A read-only deployment of Pattern 2 and the agent dry-run workflow is available
+on Base Sepolia (chain ID `84532`).
+
+| Component | Address |
+|---|---|
+| DemoToken (OAGD, 6 decimals) | `0x73890C1484DA5a81e199c6Cf63073d360B82c500` |
+| Pattern 2 Executor | `0x3D71e4B23DDb2076a839C6B56b8e2157010EbD90` |
+| Admin | `0x307D0379045B055e0b1Fe58AFebeE6070559fa0F` |
+| Agent signer | `0xB8A38aa0f8446bA6FF392a9d295a8ec62b65821d` |
+
+The deployed executor has the DemoToken registered as an allowed, metered target.
+Its token daily cap is 10 OAGD, and its initial executor balance was 100 OAGD.
+The native-asset daily cap is zero.
+
+### Verified read-only run
+
+The agent successfully connected to Base Sepolia, verified the configured contract
+identity, read the executor policy and token balance at a consistent block snapshot,
+and evaluated a proposed transfer of 1 OAGD.
+
+The recorded result was:
+
+- Decision: `approved: true`
+- Proposed amount: 1 OAGD
+- Executor token balance: 100 OAGD
+- Daily token cap: 10 OAGD
+- Remaining cap after the proposal: 9 OAGD
+- `transaction_sent: false`
+- `signature_created: false`
+- Report mode: `DRY_RUN`
+
+**Approval means the proposal passed the local policy evaluation. It does not mean
+that a token transfer was signed, submitted, or executed.** The agent is strictly
+read-only and does not send transactions.
+
+See [Base Sepolia deployment and agent evidence](docs/base-sepolia-evidence.md)
+for deployment transaction hashes, independent RPC verification, report details,
+and reproducibility notes.
+
+This is a testnet demonstration, not a mainnet deployment or an audited production
+system.
+
+---
 ## Repository Status
 
 | Component | Implementation | Tests |
@@ -423,17 +468,19 @@ at all, and there is no flag that turns that off.
 
 ```bash
 python -m pip install -r agent/requirements.txt   # first run only
-export BASE_SEPOLIA_RPC_URL="https://your-base-sepolia-endpoint"
 python -m agent.main                              # one cycle
 python -m agent.main --loop                       # repeat every interval_seconds
 ```
 
-The RPC endpoint comes from `BASE_SEPOLIA_RPC_URL`, never from a committed file. The
-shipped config has zero addresses, so an unconfigured run stops with an explanatory
-error instead of reading a policy from an empty account. A rejected transfer is a
-normal recorded outcome, not a failure. See [agent/README.md](agent/README.md) for
-configuration, report fields and limits.
+The demo config contains the verified Base Sepolia RPC endpoint, deployed contract
+addresses, expected runtime code hashes, signer and admin addresses, and a fixed
+read-only transfer proposal. Set `BASE_SEPOLIA_RPC_URL` in the environment to
+override the configured RPC endpoint when needed; environment configuration takes
+precedence. No private key or signing credential is included in the agent package.
 
+A rejected transfer is a normal recorded outcome, not a connection or execution
+failure. The agent remains read-only regardless of the RPC endpoint. See
+[agent/README.md](agent/README.md) for configuration, report fields and limits.
 ### Sign a test Intent
 
 Refer to the Python signer documentation and example configuration before running the signing script.
