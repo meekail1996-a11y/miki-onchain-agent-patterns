@@ -1,23 +1,23 @@
 {
-  "network": {
-    "rpc_url": "",
-    "expected_chain_id": 84532
-  },
-  "contracts": {
-    "executor_address": "0x0000000000000000000000000000000000000000",
-    "token_address": "0x0000000000000000000000000000000000000000"
-  },
-  "identity": {
-    "expected_executor_code_hash": "",
-    "expected_token_code_hash": "",
-    "expected_agent_signer": "",
-    "expected_admin": "",
-    "allow_proxies": false
-  },
-  "agent": {
-    "recipient_address": "0x0000000000000000000000000000000000000000",
-    "transfer_amount": "1000000",
-    "interval_seconds": 86400,
-    "dry_run": true
-  }
+    "network":  {
+                    "rpc_url":  "https://sepolia.base.org",
+                    "expected_chain_id":  84532
+                },
+    "contracts":  {
+                      "executor_address":  "0x3D71e4B23DDb2076a839C6B56b8e2157010EbD90",
+                      "token_address":  "0x73890C1484DA5a81e199c6Cf63073d360B82c500"
+                  },
+    "identity":  {
+                     "expected_executor_code_hash":  "0x3cf4718154878fcf819706de202139dc5776d324f20afe9e83a0262e2474fb0d",
+                     "expected_token_code_hash":  "0x1c26969753af954d5404fa6710707023e5d35eb1b1dc93cd1509c6fc08f6cce6",
+                     "expected_agent_signer":  "0xB8A38aa0f8446bA6FF392a9d295a8ec62b65821d",
+                     "expected_admin":  "0x307D0379045B055e0b1Fe58AFebeE6070559fa0F",
+                     "allow_proxies":  false
+                 },
+    "agent":  {
+                  "recipient_address":  "0x307D0379045B055e0b1Fe58AFebeE6070559fa0F",
+                  "transfer_amount":  "1000000",
+                  "interval_seconds":  86400,
+                  "dry_run":  true
+              }
 }
