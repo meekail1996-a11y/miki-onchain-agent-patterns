@@ -25,7 +25,9 @@ Run it from the repository root:
 import argparse
 import json
 import logging
+import os
 import sys
+from agent.agent.cmc_client import CmcClient, CmcError
 from agent.agent.adapter import TransferRequest
 from agent.agent.chain_reader import (
     ChainReader,
@@ -50,6 +52,59 @@ from agent.agent.scheduler import AgentScheduler
 
 DEFAULT_DB_PATH = "agent/data/agent.db"
 DEFAULT_REPORTS_DIR = "agent/reports"
+
+
+def _get_market_context():
+    """Fetch optional BTC/ETH market data for reporting only."""
+
+    if not os.getenv("CMC_API_KEY", "").strip():
+        return {
+            "provider": "CoinMarketCap",
+            "status": "disabled",
+            "quotes": [],
+            "reason": "api_key_not_configured",
+        }
+
+    try:
+        quotes = CmcClient().get_quotes([1, 1027])
+    except CmcError as exc:
+        logging.warning(
+            "Optional CoinMarketCap context unavailable (%s)",
+            type(exc).__name__,
+        )
+        return {
+            "provider": "CoinMarketCap",
+            "status": "unavailable",
+            "quotes": [],
+            "reason": type(exc).__name__,
+        }
+    except Exception as exc:
+        logging.warning(
+            "Optional CoinMarketCap context failed unexpectedly (%s)",
+            type(exc).__name__,
+        )
+        return {
+            "provider": "CoinMarketCap",
+            "status": "unavailable",
+            "quotes": [],
+            "reason": "unexpected_error",
+        }
+
+    return {
+        "provider": "CoinMarketCap",
+        "status": "available",
+        "quotes": [
+            {
+                "id": quote.id,
+                "symbol": quote.symbol,
+                "price_usd": quote.price_usd,
+                "percent_change_24h": quote.percent_change_24h,
+                "last_updated": quote.last_updated,
+            }
+            for asset_id in (1, 1027)
+            if (quote := quotes.get(asset_id)) is not None
+        ],
+    }
 
 
 def _require_dry_run(agent_config):
@@ -215,6 +270,7 @@ def run_once(
         network=network,
         policy=policy,
         proposal=proposal,
+        market_context=_get_market_context(),
     )
 
     return {

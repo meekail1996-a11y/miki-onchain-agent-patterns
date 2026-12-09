@@ -17,6 +17,7 @@ class Reporter:
         network=None,
         policy=None,
         proposal=None,
+        market_context=None,
     ):
         now = datetime.now(timezone.utc)
 
@@ -37,6 +38,8 @@ class Reporter:
             report["policy"] = policy
         if proposal is not None:
             report["proposal"] = proposal
+        if market_context is not None:
+            report["market_context"] = market_context
 
         filename = now.strftime("report_%Y%m%d_%H%M%S_%f.json")
         path = self.reports_dir / filename
