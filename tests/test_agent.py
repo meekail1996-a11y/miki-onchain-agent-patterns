@@ -160,6 +160,83 @@ class TestReporter(unittest.TestCase):
             self.assertEqual(report["evaluation"], result)
 
 
+    def test_report_records_cmc_disabled_status(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            reporter = Reporter(temp_dir)
+            report_path = reporter.generate(
+                "0xToken",
+                "0xRecipient",
+                {"approved": True, "reasons": []},
+                market_context={
+                    "provider": "CoinMarketCap",
+                    "status": "disabled",
+                    "quotes": [],
+                    "reason": "api_key_not_configured",
+                },
+            )
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+
+            self.assertEqual(report["market_context"]["status"], "disabled")
+            self.assertFalse(report["transaction_sent"])
+            self.assertFalse(report["signature_created"])
+
+    def test_report_records_cmc_unavailable_status(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            reporter = Reporter(temp_dir)
+            report_path = reporter.generate(
+                "0xToken",
+                "0xRecipient",
+                {"approved": True, "reasons": []},
+                market_context={
+                    "provider": "CoinMarketCap",
+                    "status": "unavailable",
+                    "quotes": [],
+                    "reason": "CmcTransportError",
+                },
+            )
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+
+            self.assertEqual(report["market_context"]["status"], "unavailable")
+            self.assertEqual(report["market_context"]["quotes"], [])
+            self.assertFalse(report["transaction_sent"])
+            self.assertFalse(report["signature_created"])
+
+    def test_report_records_cmc_available_btc_and_eth_quotes(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            reporter = Reporter(temp_dir)
+            quotes = [
+                {
+                    "id": 1,
+                    "symbol": "BTC",
+                    "price_usd": 90000.0,
+                    "percent_change_24h": 1.5,
+                    "last_updated": "2026-12-09T12:00:00Z",
+                },
+                {
+                    "id": 1027,
+                    "symbol": "ETH",
+                    "price_usd": 3000.0,
+                    "percent_change_24h": -0.5,
+                    "last_updated": "2026-12-09T12:00:00Z",
+                },
+            ]
+            report_path = reporter.generate(
+                "0xToken",
+                "0xRecipient",
+                {"approved": True, "reasons": []},
+                market_context={
+                    "provider": "CoinMarketCap",
+                    "status": "available",
+                    "quotes": quotes,
+                },
+            )
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+
+            self.assertEqual(report["market_context"]["status"], "available")
+            self.assertEqual(report["market_context"]["quotes"], quotes)
+            self.assertFalse(report["transaction_sent"])
+            self.assertFalse(report["signature_created"])
+
 class TestScheduler(unittest.TestCase):
     """Guard and configuration errors stop the loop; runtime errors stay bounded."""
 
