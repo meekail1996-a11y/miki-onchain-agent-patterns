@@ -165,3 +165,56 @@ Keep `dry_run` set to `true`.
 ---
 
 **Planner proposes. Executor enforces.**
+
+## 10. Subsequent Read-only Verification — 2026-12-09
+
+A further read-only Agent execution was completed against Base Sepolia.
+
+Run:
+`python -m agent.main`
+
+Verified execution details:
+
+- Network: Base Sepolia
+- Chain ID: 84532
+- Snapshot block: 69583142
+- Snapshot block hash: `0x13707951327ac1553eb5049d88124c3f2b2928f51d90fd6f7209fb81c53ec403`
+- Mode: `DRY_RUN`
+- Proposed transfer: 1 OAGD (1,000,000 base units)
+- Evaluation approved: true
+- Evaluation reasons: none
+- Executor token balance: 100 OAGD
+- Token daily cap: 10 OAGD
+- Spent before evaluation: 0 OAGD
+- Remaining cap before proposal: 10 OAGD
+- Remaining cap after proposal: 9 OAGD
+- Policy paused: false
+- Target allowed: true
+- Token metered: true
+- Transaction sent: false
+- Signature created: false
+
+The approval represents a successful policy evaluation only. No token transfer was executed, and on-chain spending was not changed by this dry-run.
+
+### Optional CoinMarketCap Reporting Context
+
+The Agent supports optional BTC and ETH market context in its JSON report.
+
+For this execution:
+
+- Provider: CoinMarketCap
+- Status: `disabled`
+- Reason: `api_key_not_configured`
+- Quotes: none
+
+No CoinMarketCap data was used in the policy evaluation or execution decision. The OAGD token was not assigned a market price.
+
+The optional market context is report-only. If the provider is unavailable, the Agent records an unavailable status rather than using market data to change policy decisions.
+
+### Generated Local Report
+
+- Report: `agent/reports/report_20261209_174846_092530.json`
+- The report records the network snapshot, policy, proposal, evaluation, and market context.
+- Local report and SQLite journal files remain excluded from Git.
+
+This run provides additional evidence of a successful live-testnet policy evaluation and report generation. It does not demonstrate transaction signing, transaction submission, or actual token execution.
