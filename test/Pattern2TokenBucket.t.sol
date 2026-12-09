@@ -202,6 +202,17 @@ contract Pattern2TokenBucketTest is Test {
             _nativeIntent(address(receiver), PER_TX, 3);
         executor.execute(valid, _sign(valid));
         assertEq(executor.remainingNative(), CAPACITY - PER_TX);
+
+        Pattern1_PlannerExecutor.Intent memory second =
+            _nativeIntent(address(receiver), PER_TX, 4);
+        executor.execute(second, _sign(second));
+
+        Pattern1_PlannerExecutor.Intent memory third =
+            _nativeIntent(address(receiver), 5 ether, 5);
+        executor.execute(third, _sign(third));
+
+        assertEq(executor.remainingNative(), 0);
+        assertEq(receiver.received(), 2 * CAPACITY);
     }
 
     function test_TwoBackToBackNativeSpendsCannotExceedCapacity() public {
