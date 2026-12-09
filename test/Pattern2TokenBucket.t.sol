@@ -396,4 +396,29 @@ contract Pattern2TokenBucketTest is Test {
         assertEq(executor.nonce(), 1);
         assertEq(executor.remainingNative(), 5 ether);
     }
+
+    function test_ReducingCapacityClampsAvailableNativeAndTokenCredit() public {
+        Pattern1_PlannerExecutor.Intent memory nativeIntent =
+            _nativeIntent(address(receiver), PER_TX, 0);
+        executor.execute(nativeIntent, _sign(nativeIntent));
+
+        Pattern1_PlannerExecutor.Intent memory tokenIntent = _tokenIntent(10_000_000, 1);
+        executor.execute(tokenIntent, _sign(tokenIntent));
+
+        executor.setNativeLimits(5 ether, RATE_PER_DAY, 5 ether);
+        executor.setTokenLimits(address(token), 5_000_000, 100_000_000, 5_000_000);
+
+        assertEq(executor.remainingNative(), 5 ether);
+        assertEq(executor.remainingToken(address(token)), 5_000_000);
+    }
+
+    function test_TokenBucketRefillsAfterIdlePeriodButNeverAboveCapacity() public {
+        Pattern1_PlannerExecutor.Intent memory intent = _tokenIntent(10_000_000, 0);
+        executor.execute(intent, _sign(intent));
+        assertEq(executor.remainingToken(address(token)), 15_000_000);
+
+        vm.warp(block.timestamp + 30 days);
+        assertEq(executor.remainingToken(address(token)), 25_000_000);
+    }
+
 }
