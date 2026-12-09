@@ -5,6 +5,7 @@ import "forge-std/Test.sol";
 import "../contracts/Pattern2_TokenBucket.sol";
 import "../contracts/DemoToken.sol";
 import "@openzeppelin/contracts/utils/math/Math.sol";
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 contract BucketReceiver {
     uint256 public received;
