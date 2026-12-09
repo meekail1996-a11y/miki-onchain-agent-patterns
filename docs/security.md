@@ -119,6 +119,14 @@ Known Limitations sections record what each control deliberately leaves uncovere
 - Token movement outside the metered path is bounded by neither cap: an allowance that
   already existed when the policy was first relied on, and a target that pulls with
   `transferFrom` inside the executed call.
+- `emergencyStop(true)` stops execution; it does not revoke outstanding signatures. A validly
+  signed Intent rejected while the contract is paused can be submitted with the same signature
+  after the admin resumes, provided its `deadline` and `nonce` are still valid. This applies to
+  both the native-asset path and the metered ERC-20 `transfer` path: the pause check runs before
+  either path consumes the Intent nonce. If the signer key is compromised, resuming can restore
+  the attacker's ability to execute still-valid Intents, subject to the current allowlist,
+  spending caps, deadline, nonce, and target/token behavior. Pausing is an execution stop, not
+  a signature-revocation or key-rotation mechanism.
 - The cap is per calendar day (UTC) and resets on the first transaction of a new day. Spending the full cap just before midnight and again just after therefore permits up to twice the cap within seconds, while idle days do not accumulate allowance. `test/SecurityReview.t.sol` pins both edges.
 - Administrative authority is centralized and the `admin` address is `immutable`: no multisig or timelock is required, and losing the admin key permanently loses administrative control (pause, allowlist, and spending-cap changes).
 - The target allowlist restricts which contracts can be called, but does not validate the safety of individual functions or calldata sent to an allowed contract.
@@ -241,6 +249,42 @@ nothing here is a general support claim for ERC-20 assets or for allowances.
 - Patterns 1-3 are designed for fresh deployments. They are **not** proxy-storage compatible: upgrading an existing proxy to these versions would misalign storage slots.
 - If upgradeability is required, the storage layout must be designed and frozen separately, and the contracts re-reviewed for upgrade safety.
 
+## Agent Contract Identity (F4)
+
+The dry-run agent (`agent/`) now verifies what it is talking to before it reads
+policy or evaluates a transfer. All reads use the same pinned snapshot block.
+
+- **Executor and token bytecode are pinned by hash.** `identity.expected_executor_code_hash`
+  and `identity.expected_token_code_hash` are compared against `keccak256` of the
+  runtime bytecode returned by `eth_getCode` at the snapshot block. A contract
+  that merely holds bytecode at the configured address is not treated as
+  trustworthy, and ERC-20 `balanceOf()` compatibility is not treated as token
+  identity.
+- **The signer and the admin are pinned by value.** `agentSigner()` and `admin()`
+  are read at the snapshot block and compared with `identity.expected_agent_signer`
+  and `identity.expected_admin`. Both getters exist on
+  `Pattern2_BoundedAutonomy` (`admin` is declared `public immutable`). Pattern 1
+  has no `admin()` getter, so a Pattern 1 executor is refused rather than checked
+  incompletely.
+- **Recognised proxies are refused by default.** `identity.allow_proxies`
+  defaults to `false` and only `false` is accepted in this stage. A non-zero
+  EIP-1967 implementation or beacon slot on either contract, or exact EIP-1167
+  minimal-proxy bytecode, stops the cycle. An enabled `allow_proxies` is a
+  configuration error, because implementation resolution is not implemented and
+  a proxy's wrapper hash would otherwise be reported as a verified identity.
+- **Failures leave no trace.** Identity and configuration failures happen before
+  the journal and the reports directory are created. Provider messages are not
+  echoed, so an endpoint with an embedded API key stays out of stderr.
+
+**What this does not do.** Detection covers EIP-1967 and EIP-1167 only. A custom
+proxy that stores its implementation elsewhere, a clone with extra wrapper
+bytecode, or a metamorphic contract is not detected; the code hash still pins
+whatever bytecode is there, but this is not a general proxy-verification claim.
+The pinned hash is a snapshot: a later redeploy at the same address is a new
+identity and requires a new configuration value. Deployed bytecode can contain
+immutables and compiler metadata, so a hash computed from a build artifact will
+not match the deployed code unless both come from the same build.
+
 ## Static Analysis Findings
 
 Slither 0.11.6 was run against the three contracts (forge 1.9.0, solc 0.8.38 as pinned in `foundry.toml`). Six detector classes fired. None of them is an unmitigated code defect; each is recorded here so a reviewer does not have to re-derive the reasoning.
@@ -256,9 +300,9 @@ Slither 0.11.6 was run against the three contracts (forge 1.9.0, solc 0.8.38 as 
 
 ### Test Coverage
 
-`forge coverage` over the 110-test coverage snapshot reports **100% of lines** (187/187), 97.58% of statements (202/207), 90.74% of branches (49/54) and 100% of functions across the three contracts, measured with `forge coverage --report summary --no-match-coverage "(test|script)/"` on the pinned solc 0.8.38. Every line of every contract is executed by at least one test.
+`forge coverage` over the current 123-test Solidity suite reports **100% of lines** (194/194), 97.67% of statements (210/215), 89.47% of branches (51/57) and 100% of functions (32/32) across the four contracts, measured with `forge coverage --root . --report summary --no-match-coverage "(test|script)/"` on solc 0.8.38. Every line of every contract is executed by at least one test.
 
-The remaining gaps are statements and branches in `Pattern3_MultiAgentArbitration` (92.96% of statements, 79.17% of branches): `Pattern1_PlannerExecutor` and `Pattern2_BoundedAutonomy` are fully covered on every metric. An uncovered branch is not automatically a defect — some are unreachable defensive reverts — but a reviewer should read those paths rather than assume they are exercised. Coverage is a coverage metric, not a security guarantee.
+The remaining gaps are one branch in `Pattern2_BoundedAutonomy` (96.43% of branches) and five statements plus five branches in `Pattern3_MultiAgentArbitration` (92.96% of statements, 79.17% of branches). `Pattern1_PlannerExecutor` and `DemoToken` are fully covered on every applicable metric. An uncovered branch is not automatically a defect — some may be defensive paths or otherwise require closer review — but a reviewer should inspect those paths rather than assume they are exercised. Coverage is a coverage metric, not a security guarantee.
 
 ## Key Lifecycle
 
