@@ -58,9 +58,11 @@ fall back to a public endpoint.
 
 ## Configure real addresses
 
-`agent/config/agent.json` ships with zero addresses on purpose. A zero address is
-never a deployed contract, so treating it as one would turn "not configured yet" into
-a policy read that looks successful. Fill in addresses you can verify yourself:
+`agent/config/agent.json` contains the current Base Sepolia demo configuration:
+the public RPC endpoint, deployed executor and token addresses, and expected contract
+identity values. These values belong to this test deployment; verify them independently
+before running the agent. For another deployment, replace the addresses and identity
+values with values you have independently verified:
 
 ```json
 {
@@ -181,6 +183,15 @@ with `approved: false` and a list of reasons.
 
 The calldata is built only so the report shows what a signed Intent would have
 carried in the next phase. Building a hex string is not signing.
+
+### Optional CoinMarketCap context
+
+If `CMC_API_KEY` is configured, the agent can add BTC and ETH quotes to the JSON
+report. This data is strictly informational and is not passed to `PolicyEngine`;
+it cannot change the approval decision, allowlist, or spending caps. If the key is
+not configured, market context is disabled. If CoinMarketCap is unavailable, the
+agent continues its normal security evaluation and report generation. No market
+price is assigned to OAGD.
 
 ## The policy check
 

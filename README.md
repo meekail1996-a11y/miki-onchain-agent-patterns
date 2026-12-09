@@ -362,6 +362,14 @@ and reproducibility notes.
 This is a testnet demonstration, not a mainnet deployment or an audited production
 system.
 
+### Optional CoinMarketCap report context
+
+The agent can optionally add BTC and ETH market quotes from CoinMarketCap to its JSON
+report when `CMC_API_KEY` is configured. This context is report-only: it does not
+influence `PolicyEngine`, allowlists, spending caps, or approval decisions. If the key
+is absent or the service is unavailable, the normal security evaluation and report
+continue without market quotes. OAGD is not assigned a CoinMarketCap price.
+
 ---
 ## Repository Status
 
@@ -401,7 +409,7 @@ no deployment are required; only the first dependency install needs network acce
 git submodule update --init --recursive
 forge test                                   # 123 Solidity tests
 python -m pip install -r requirements.txt    # first run only
-python -m unittest discover -s tests -v      # 195 Python tests
+python -m unittest discover -s tests -v      # 263 Python tests
 ```
 
 Expected tail of the Solidity run:
@@ -413,7 +421,7 @@ Ran 10 test suites in 61.33s (62.76s CPU time): 123 tests passed, 0 failed, 0 sk
 Expected tail of the Python run:
 
 ```text
-Ran 195 tests in 8.629s
+Ran 263 tests
 
 OK
 ```
@@ -565,7 +573,7 @@ The third row is the honest boundary of the second: a daily cap is a rate limit,
 - [ ] An arbiter-transfer mechanism, so a lost arbiter key cannot freeze governance; this needs a redesign because `arbiter` is `immutable` today.
 - [ ] A separate agent-admission role for Pattern 3.
 - [ ] More flexible target and function-level policies.
-- [ ] ERC-20 spending limits.
+- [ ] Broader ERC-20 outflow controls covering pre-existing allowances and indirect transferFrom flows.
 - [ ] Formal verification of critical execution properties.
 - [ ] Improved monitoring guidance.
 
