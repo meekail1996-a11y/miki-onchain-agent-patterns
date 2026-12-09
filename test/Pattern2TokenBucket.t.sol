@@ -4,6 +4,7 @@ pragma solidity ^0.8.20;
 import "forge-std/Test.sol";
 import "../contracts/Pattern2_TokenBucket.sol";
 import "../contracts/DemoToken.sol";
+import "@openzeppelin/contracts/utils/math/Math.sol";
 
 contract BucketReceiver {
     uint256 public received;
