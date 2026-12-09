@@ -1,4 +1,4 @@
-﻿import os
+import os
 import unittest
 from types import SimpleNamespace
 from unittest import mock
@@ -85,6 +85,138 @@ class TestOptionalMarketContext(unittest.TestCase):
         self.assertEqual(result["quotes"], [])
         self.assertEqual(result["reason"], "unexpected_error")
 
+
+    def test_cmc_context_never_changes_policy_decision(self):
+        policy = {
+            "paused": False,
+            "allowed": True,
+            "metered": True,
+            "current_day": 10,
+            "last_reset_day": 10,
+            "spent_today": 40,
+            "daily_cap": 100,
+        }
+
+        network = {
+            "block_number": 123,
+            "block_hash": "0xabc",
+        }
+
+        class FakeReader:
+            def get_network_info(self):
+                return network.copy()
+
+            def require_contract(self, *args, **kwargs):
+                return None
+
+            def read_contract_identity(self, *args, **kwargs):
+                return {}
+
+            def get_token_balance(self, *args, **kwargs):
+                return 1000
+
+            def read_executor_policy(self, *args, **kwargs):
+                return policy.copy()
+
+            def get_block_hash(self, block_number):
+                return "0xabc"
+
+        config = {
+            "agent": {
+                "dry_run": True,
+            },
+            "contracts": {
+                "executor_address": (
+                    "0x3D71e4B23DDb2076a839C6B56b8e2157010EbD90"
+                ),
+                "token_address": (
+                    "0x73890C1484DA5a81e199c6Cf63073d360B82c500"
+                ),
+            },
+        }
+
+        request = main_module.TransferRequest(
+            agent_id="test-agent",
+            request_id="cmc-separation-test",
+            recipient="0x307D0379045B055e0b1Fe58AFebeE6070559fa0F",
+            amount=10,
+        )
+
+        contexts = [
+            {
+                "provider": "CoinMarketCap",
+                "status": "disabled",
+                "quotes": [],
+                "reason": "api_key_not_configured",
+            },
+            {
+                "provider": "CoinMarketCap",
+                "status": "available",
+                "quotes": [
+                    {"id": 1, "symbol": "BTC", "price_usd": 90000.0},
+                    {"id": 1027, "symbol": "ETH", "price_usd": 3000.0},
+                ],
+            },
+            {
+                "provider": "CoinMarketCap",
+                "status": "unavailable",
+                "quotes": [],
+                "reason": "CmcError",
+            },
+        ]
+
+        evaluations = []
+        proposals = []
+
+        for context in contexts:
+            journal = mock.Mock()
+            reporter = mock.Mock()
+            reporter.generate.return_value = "report.json"
+
+            with self.subTest(cmc_status=context["status"]):
+                with mock.patch.object(
+                    main_module,
+                    "require_config_keys",
+                ), mock.patch.object(
+                    main_module,
+                    "require_identity_config",
+                    return_value={},
+                ), mock.patch.object(
+                    main_module,
+                    "verify_contract_identity",
+                ), mock.patch.object(
+                    main_module,
+                    "_get_market_context",
+                    return_value=context,
+                ):
+                    result = main_module.run_once(
+                        config=config,
+                        journal=journal,
+                        reporter=reporter,
+                        policy_engine=main_module.PolicyEngine(),
+                        reader=FakeReader(),
+                        request=request,
+                    )
+
+                evaluations.append(result["evaluation"])
+                proposals.append(result["proposal"])
+
+                self.assertEqual(
+                    reporter.generate.call_args.kwargs["market_context"],
+                    context,
+                )
+                journal.save_evaluation.assert_called_once()
+
+        self.assertEqual(evaluations[0], evaluations[1])
+        self.assertEqual(evaluations[1], evaluations[2])
+
+        self.assertEqual(proposals[0], proposals[1])
+        self.assertEqual(proposals[1], proposals[2])
+
+        self.assertTrue(evaluations[0]["approved"])
+        self.assertEqual(evaluations[0]["remaining_before"], 60)
+        self.assertEqual(evaluations[0]["remaining_after"], 50)
+        self.assertEqual(evaluations[0]["reasons"], [])
 
 if __name__ == "__main__":
     unittest.main()
