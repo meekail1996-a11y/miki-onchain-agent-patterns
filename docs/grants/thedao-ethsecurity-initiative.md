@@ -2,7 +2,7 @@
 
 Working draft for https://initiatives.thedao.fund/submit.
 
-The public baseline is commit `5b3e11b` on `main`, including the ERC-2612 permit security coverage and 118 Foundry tests across 10 suites. The current local working tree on `base-sepolia-agent-demo` has 123 Solidity tests and 195 Python tests. These local additions have not yet been pushed to `main` or confirmed by CI. The latest local verification results are recorded in the README.
+The public baseline is commit `5b3e11b` on `main`, including the ERC-2612 permit security coverage and 118 Foundry tests across 10 suites. The current local working tree on `base-sepolia-agent-demo` has 123 Solidity tests and 264 Python tests. These local additions have not yet been pushed to `main` or confirmed by CI. The latest local verification results are recorded in the README.
 
 The project deliberately separates **what already exists** from **what the grant would fund**. The requested funding is for independent review, systematic mutation testing, further ERC-20 exposure controls, and administrative key-rotation hardening â€” not for work already completed.
 
@@ -247,7 +247,7 @@ These results include local changes that have not yet been pushed to `main`.
 ```bash
 git submodule update --init --recursive
 forge test                                   # 123 Solidity tests, 10 suites
-python -m unittest discover -s tests -v      # 195 Python tests
+python -m unittest discover -s tests -v      # 264 Python tests
 
 The repository's documentation guard is part of CI: a README that quotes a stale test count,
 or a document that names a test the suite does not have, fails the build. That guard was

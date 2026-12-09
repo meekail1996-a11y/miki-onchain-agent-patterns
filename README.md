@@ -409,7 +409,7 @@ no deployment are required; only the first dependency install needs network acce
 git submodule update --init --recursive
 forge test                                   # 123 Solidity tests
 python -m pip install -r requirements.txt    # first run only
-python -m unittest discover -s tests -v      # 263 Python tests
+python -m unittest discover -s tests -v      # 264 Python tests
 ```
 
 Expected tail of the Solidity run:

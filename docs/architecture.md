@@ -10,9 +10,57 @@ behave as described; they do not show the absence of vulnerabilities. See
 [`docs/security.md`](security.md) for the static-analysis findings and the deliberate
 limitations, and [`docs/patterns.md`](patterns.md) for a per-pattern walkthrough.
 
-Evidence at the time of writing: 110 Solidity tests in 9 suites, 5 invariants over 256 runs
-and 128,000 handler calls, 7 Python tests, and 4 CI jobs that run on every push to `main`.
+Evidence at the time of writing: 123 Solidity tests in 10 suites, 5 invariants over 256 runs
+and 128,000 handler calls, 264 Python tests, and 4 CI jobs in `.github/workflows/tests.yml` that run on pushes to `main` and pull requests.
 Reproduce all of it with `bash scripts/verify_all.sh`.
+
+## Current Python Agent demo (read-only)
+
+The current Python Agent demo is separate from the Solidity contract
+execution architecture described below. It is read-only and evaluates
+proposals using live Base Sepolia data.
+
+Its workflow is:
+
+```text
+Base Sepolia RPC
+       |
+       v
+Read-only chain reader
+       |
+       v
+Chain ID, contract identity, runtime code hash,
+and snapshot-consistency checks
+       |
+       v
+Off-chain dry-run policy evaluation
+       |
+       v
+JSON report + SQLite journal
+```
+
+For the current ERC-20 transfer proposal, the Agent evaluates the executor's
+pause state, token allowlisting, token metering registration, token balance,
+and the token's daily spending cap. It records an evaluation and report.
+It does not execute the proposed transfer or enforce policy on-chain.
+
+The standalone Python utility `scripts/sign_intent.py` can construct and sign
+an EIP-712 Intent, but it is not integrated into the Agent's `run_once` loop.
+The current Agent does not create signatures, submit transactions, or
+broadcast them to Base Sepolia.
+
+The Solidity contracts are separate implemented execution patterns:
+Pattern 1 provides EIP-712 typed-intent authorization, Pattern 2 adds
+allowlisting, pause and spending controls, and Pattern 3 implements
+multi-agent proposal voting with quorum and arbiter resolution.
+
+**Planner proposes. Executor enforces.** The Python demo currently observes
+and evaluates; the Solidity executor enforces its on-chain rules when an
+authorized execution is submitted.
+
+This is a testnet demonstration, not an audit or a production deployment.
+See the [README](../README.md) and
+[Base Sepolia evidence](base-sepolia-evidence.md) for further details.
 
 ## 1. Trust boundaries
 
