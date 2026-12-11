@@ -311,5 +311,4 @@ contract Pattern2_TokenBucket is Pattern1_PlannerExecutor, ReentrancyGuard {
             selector == INCREASE_ALLOWANCE_SELECTOR;
     }
 
-    receive() external payable {}
 }

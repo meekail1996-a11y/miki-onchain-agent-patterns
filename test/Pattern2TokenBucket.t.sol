@@ -405,7 +405,7 @@ contract Pattern2TokenBucketTest is Test {
         assertTrue(reentrant.attempted());
         assertFalse(reentrant.succeeded());
         assertEq(executor.nonce(), 1);
-        assertEq(executor.remainingNative(), 5 ether);
+        assertEq(executor.remainingNative(), 15 ether);
     }
 
     function test_ReducingCapacityClampsAvailableNativeAndTokenCredit() public {
