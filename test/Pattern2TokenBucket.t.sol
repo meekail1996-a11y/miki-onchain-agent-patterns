@@ -15,6 +15,32 @@ contract BucketReceiver {
     }
 }
 
+// Test doubles for strict ERC-20 return-data handling.
+contract BucketFalseReturnToken {
+    function transfer(address, uint256) external pure returns (bool) {
+        return false;
+    }
+}
+
+contract BucketVoidReturnToken {
+    mapping(address => uint256) public balanceOf;
+
+    function mint(address to, uint256 amount) external {
+        balanceOf[to] += amount;
+    }
+
+    function transfer(address to, uint256 amount) external {
+        balanceOf[msg.sender] -= amount;
+        balanceOf[to] += amount;
+    }
+}
+
+contract BucketNonBooleanReturnToken {
+    function transfer(address, uint256) external pure returns (uint256) {
+        return 2;
+    }
+}
+
 contract BucketReentrantReceiver {
     Pattern2_TokenBucket public executor;
     Pattern1_PlannerExecutor.Intent private secondIntent;
@@ -430,6 +456,76 @@ contract Pattern2TokenBucketTest is Test {
 
         vm.warp(block.timestamp + 30 days);
         assertEq(executor.remainingToken(address(token)), 25_000_000);
+    }
+
+    function test_FalseReturnTokenRevertsAndRollsBackAccounting() public {
+        BucketFalseReturnToken badToken = new BucketFalseReturnToken();
+        executor.addTarget(address(badToken));
+        executor.addMeteredToken(address(badToken), 25, 100, 10);
+
+        Pattern1_PlannerExecutor.Intent memory intent = _intentForBadToken(
+            address(badToken),
+            5,
+            0
+        );
+
+        vm.expectRevert(Pattern2_TokenBucket.TokenTransferFailed.selector);
+        executor.execute(intent, _sign(intent));
+
+        assertEq(executor.nonce(), 0);
+        assertEq(executor.remainingToken(address(badToken)), 25);
+    }
+
+    function test_EmptyReturnTokenRevertsAndRollsBackAccounting() public {
+        BucketVoidReturnToken badToken = new BucketVoidReturnToken();
+        badToken.mint(address(executor), 100);
+        executor.addTarget(address(badToken));
+        executor.addMeteredToken(address(badToken), 25, 100, 10);
+
+        Pattern1_PlannerExecutor.Intent memory intent = _intentForBadToken(
+            address(badToken),
+            5,
+            0
+        );
+
+        vm.expectRevert(Pattern2_TokenBucket.TokenTransferFailed.selector);
+        executor.execute(intent, _sign(intent));
+
+        assertEq(executor.nonce(), 0);
+        assertEq(executor.remainingToken(address(badToken)), 25);
+        assertEq(badToken.balanceOf(address(executor)), 100);
+    }
+
+    function test_NonBooleanReturnTokenRevertsAndRollsBackAccounting() public {
+        BucketNonBooleanReturnToken badToken = new BucketNonBooleanReturnToken();
+        executor.addTarget(address(badToken));
+        executor.addMeteredToken(address(badToken), 25, 100, 10);
+
+        Pattern1_PlannerExecutor.Intent memory intent = _intentForBadToken(
+            address(badToken),
+            5,
+            0
+        );
+
+        vm.expectRevert(Pattern2_TokenBucket.TokenTransferFailed.selector);
+        executor.execute(intent, _sign(intent));
+
+        assertEq(executor.nonce(), 0);
+        assertEq(executor.remainingToken(address(badToken)), 25);
+    }
+
+    function _intentForBadToken(
+        address badToken,
+        uint256 amount,
+        uint256 intentNonce
+    ) internal view returns (Pattern1_PlannerExecutor.Intent memory) {
+        return Pattern1_PlannerExecutor.Intent({
+            target: badToken,
+            value: 0,
+            data: abi.encodeWithSelector(bytes4(0xa9059cbb), address(receiver), amount),
+            nonce: intentNonce,
+            deadline: block.timestamp + 1 days
+        });
     }
 
 }

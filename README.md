@@ -407,7 +407,7 @@ no deployment are required; only the first dependency install needs network acce
 
 ```bash
 git submodule update --init --recursive
-forge test                                   # 139 Solidity tests
+forge test                                   # 142 Solidity tests
 python -m pip install -r requirements.txt    # first run only
 python -m unittest discover -s tests -v      # 264 Python tests
 ```
@@ -415,7 +415,7 @@ python -m unittest discover -s tests -v      # 264 Python tests
 Expected tail of the Solidity run:
 
 ```text
-Ran 11 test suites: 139 tests passed, 0 failed, 0 skipped (139 total tests)
+Ran 11 test suites: 142 tests passed, 0 failed, 0 skipped (142 total tests)
 ```
 
 Expected tail of the Python run:

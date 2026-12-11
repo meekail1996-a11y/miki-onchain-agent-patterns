@@ -2,7 +2,7 @@
 
 Working draft for https://initiatives.thedao.fund/submit.
 
-The public baseline is commit `5b3e11b` on `main`, including the ERC-2612 permit security coverage and 118 Foundry tests across 10 suites. The current `feature/token-bucket-caps` branch has 139 Solidity tests across 11 suites and 264 Python tests. It has been pushed to the feature branch on GitHub. The `python-validation`, `solidity-tests`, and `release-workflow-guard` CI jobs passed; `docs-claims` failed because the documentation still contained stale test counts. These changes have not been merged into `main`.
+The public baseline is commit `5b3e11b` on `main`, including the ERC-2612 permit security coverage and 118 Foundry tests across 10 suites. The current `feature/token-bucket-caps` branch has 142 Solidity tests across 11 suites and 264 Python tests. It has been pushed to the feature branch on GitHub. The `python-validation`, `solidity-tests`, and `release-workflow-guard` CI jobs passed; `docs-claims` failed because the documentation still contained stale test counts. These changes have not been merged into `main`.
 
 The project deliberately separates **what already exists** from **what the grant would fund**. The requested funding is for independent review, systematic mutation testing, further ERC-20 exposure controls, and administrative key-rotation hardening â€” not for work already completed.
 
@@ -35,7 +35,7 @@ author can build, not a shipped capability.
 | Component | State |
 |---|---|
 | Three reference contracts (planner/executor, bounded autonomy, multi-agent arbitration) | Merged, `v0.1.8` |
-| Solidity suite | Public `main` baseline: 118 tests in 10 suites. Current `feature/token-bucket-caps` branch: 139 tests in 11 suites, including demo-token coverage; pushed to the feature branch, with Python, Solidity, and release-guard CI jobs passing; not merged to `main` |
+| Solidity suite | Public `main` baseline: 118 tests in 10 suites. Current `feature/token-bucket-caps` branch: 142 tests in 11 suites, including demo-token coverage; pushed to the feature branch, with Python, Solidity, and release-guard CI jobs passing; not merged to `main` |
 | Metered ERC-20 transfer path (M3 v1) | Merged to `main`; 23 of the suite's tests cover it |
 | Sequence-level invariants | 5 invariants, 256 runs, 128,000 handler calls; all five invariant properties pass locally |
 | Python EIP-712 signer and digest-parity tests | 7 tests, green in CI |
@@ -246,7 +246,7 @@ These results include local changes that have not yet been pushed to `main`.
 
 ```bash
 git submodule update --init --recursive
-forge test                                   # 139 Solidity tests, 11 suites
+forge test                                   # 142 Solidity tests, 11 suites
 python -m unittest discover -s tests -v      # 264 Python tests
 
 The repository's documentation guard is part of CI: a README that quotes a stale test count,
@@ -271,7 +271,7 @@ this size of ask; the point below is what has been shipped.
 
 - GitHub: [@beshavard_eth](https://github.com/meekail1996-a11y) â€” owner and sole author of
   this repository: three pattern contracts and the demo token, 118 Foundry tests in the
-public `main` baseline (139 in the current feature branch), the Python signer, both CI workflows,
+public `main` baseline (142 in the current feature branch), the Python signer, both CI workflows,
   and the documentation set.
 - Twelve years running a school. Relevant as evidence of long-horizon delivery and
   documentation discipline, **not** as security experience â€” remove this line if you would
