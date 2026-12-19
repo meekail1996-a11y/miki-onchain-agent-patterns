@@ -104,7 +104,13 @@ contract Pattern2_BoundedAutonomy is Pattern1_PlannerExecutor, ReentrancyGuard {
             meteredTokens.push(token);
             lastTokenResetDay[token] = block.timestamp / 1 days;
         }
+        uint256 spentToday = block.timestamp / 1 days > lastTokenResetDay[token]
+            ? 0
+            : tokenSpentToday[token];
 
+        if (capPerDay != 0 && capPerDay < spentToday) {
+            revert TokenCapBelowSpent();
+        }
         tokenCapPerDay[token] = capPerDay;
         emit MeteredTokenAdded(token, capPerDay);
     }

@@ -10,11 +10,39 @@ While the project is at `0.x`, breaking changes may land in minor versions.
 
 ### Added
 
+- `contracts/DemoToken.sol`: a minimal, non-upgradeable ERC-20 for the Base Sepolia
+  demo, built on the existing OpenZeppelin 5.0.2 dependency. The whole supply is minted
+  once to the deployer in the constructor, decimals are fixed at 6, and there is no
+  public `mint`, owner, pause, upgrade or other administrative surface.
+- `test/DemoToken.t.sol`: six focused tests pin the name, symbol and decimals, the
+  one-time supply, the absence of a `mint` entry point, `transfer` returning `true` and
+  moving exactly the declared amount, the insufficient-balance revert, and empty
+  EIP-1967 implementation and beacon slots.
+- `tests/test_agent_dry_run.py`: a network tripwire replaces `ChainReader` and
+  `socket.socket.connect`, so the claim that `dry_run: false` starts no client and
+  opens no socket is now asserted rather than assumed. A control case proves the
+  tripwire fires when `dry_run: true`.
 - `docs/adoption.md`: a usage guide that starts from a reader's situation rather than from the
   patterns, states which limits survive adaptation, and describes a half-day trial.
 
 ### Fixed
 
+- `agent/agent/scheduler.py`: `--loop` no longer swallows every failure forever. A
+  configuration or guard error (`ValueError`, `RuntimeError`, `FileNotFoundError`)
+  stops the loop immediately, and recoverable failures are bounded by
+  `max_consecutive_errors` (default 3) before the scheduler gives up and re-raises.
+- `agent/main.py`: `agent.dry_run` is checked before `Journal` and `Reporter` are
+  built, so a refused run creates no database file and no reports directory.
+- `agent/main.py`: `parse_amount` accepts only ASCII decimal digits, rejecting
+  `"1_000"`, `"+1000"`, `"0x10"`, surrounding whitespace and non-ASCII digits that
+  `int()` would otherwise take.
+- `agent/agent/config.py`: the demo's chain-id guard is now always populated. A missing or
+  `null` `network.expected_chain_id` falls back to Base Sepolia (84532), while every other
+  invalid value — a blank string included — is rejected with a `ValueError`, instead of
+  `None` reaching `ChainReader` and silently switching the network check off.
+  `agent.interval_seconds` is
+  likewise validated while loading, so `--loop` reports a configuration error rather than
+  raising a `TypeError` inside the scheduler.
 - `docs/architecture.md` and `docs/security.md` still described four invariants after
   `invariant_TokenSpendNeverExceedsCap` landed; both now list all five.
 

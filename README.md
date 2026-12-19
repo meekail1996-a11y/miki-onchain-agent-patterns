@@ -1,4 +1,3 @@
-
 # On-chain Agent Patterns
 
 [![Tests](https://github.com/meekail1996-a11y/miki-onchain-agent-patterns/actions/workflows/tests.yml/badge.svg)](https://github.com/meekail1996-a11y/miki-onchain-agent-patterns/actions/workflows/tests.yml) [![Latest Release](https://img.shields.io/github/v/release/meekail1996-a11y/miki-onchain-agent-patterns)](https://github.com/meekail1996-a11y/miki-onchain-agent-patterns/releases)
@@ -318,6 +317,59 @@ It is not an independently audited codebase and it is not ready for production u
 
 Using these patterns with real funds requires, at minimum: an independent security review, stronger access control than a single `immutable` admin, a multisig and/or timelock for administrative actions, and coverage for the transfer of ERC-20 assets: the per-token cap covers a direct `transfer` of a registered token only, and an allowance that already exists bypasses it.
 
+## Live Base Sepolia Demo
+
+A read-only deployment of Pattern 2 and the agent dry-run workflow is available
+on Base Sepolia (chain ID `84532`).
+
+| Component | Address |
+|---|---|
+| DemoToken (OAGD, 6 decimals) | `0x73890C1484DA5a81e199c6Cf63073d360B82c500` |
+| Pattern 2 Executor | `0x3D71e4B23DDb2076a839C6B56b8e2157010EbD90` |
+| Admin | `0x307D0379045B055e0b1Fe58AFebeE6070559fa0F` |
+| Agent signer | `0xB8A38aa0f8446bA6FF392a9d295a8ec62b65821d` |
+
+The deployed executor has the DemoToken registered as an allowed, metered target.
+Its token daily cap is 10 OAGD, and its initial executor balance was 100 OAGD.
+The native-asset daily cap is zero.
+
+### Verified read-only run
+
+The agent successfully connected to Base Sepolia, verified the configured contract
+identity, read the executor policy and token balance at a consistent block snapshot,
+and evaluated a proposed transfer of 1 OAGD.
+
+The recorded result was:
+
+- Decision: `approved: true`
+- Proposed amount: 1 OAGD
+- Executor token balance: 100 OAGD
+- Daily token cap: 10 OAGD
+- Remaining cap after the proposal: 9 OAGD
+- `transaction_sent: false`
+- `signature_created: false`
+- Report mode: `DRY_RUN`
+
+**Approval means the proposal passed the local policy evaluation. It does not mean
+that a token transfer was signed, submitted, or executed.** The agent is strictly
+read-only and does not send transactions.
+
+See [Base Sepolia deployment and agent evidence](docs/base-sepolia-evidence.md)
+for deployment transaction hashes, independent RPC verification, report details,
+and reproducibility notes.
+
+This is a testnet demonstration, not a mainnet deployment or an audited production
+system.
+
+### Optional CoinMarketCap report context
+
+The agent can optionally add BTC and ETH market quotes from CoinMarketCap to its JSON
+report when `CMC_API_KEY` is configured. This context is report-only: it does not
+influence `PolicyEngine`, allowlists, spending caps, or approval decisions. If the key
+is absent or the service is unavailable, the normal security evaluation and report
+continue without market quotes. OAGD is not assigned a CoinMarketCap price.
+
+---
 ## Repository Status
 
 | Component | Implementation | Tests |
@@ -326,6 +378,7 @@ Using these patterns with real funds requires, at minimum: an independent securi
 | Pattern 2 — Bounded Autonomy | Present | Present |
 | Pattern 3 — Multi-Agent Arbitration | Present | Present |
 | Python Intent signer | Present | Present |
+| Persistent agent (dry run) | Present | Present |
 
 The presence of test files does not, by itself, establish that tests have passed. Run the commands in the Testing section or inspect the GitHub Actions results to verify the current status.
 
@@ -353,21 +406,21 @@ no deployment are required; only the first dependency install needs network acce
 
 ```bash
 git submodule update --init --recursive
-forge test                                   # 112 Solidity tests
+forge test                                   # 123 Solidity tests
 python -m pip install -r requirements.txt    # first run only
-python -m unittest discover -s tests -v      # 7 Python tests
+python -m unittest discover -s tests -v      # 264 Python tests
 ```
 
 Expected tail of the Solidity run:
 
 ```text
-Ran 9 test suites in 64.95s (65.62s CPU time): 112 tests passed, 0 failed, 0 skipped (112 total tests)
+Ran 10 test suites in 61.33s (62.76s CPU time): 123 tests passed, 0 failed, 0 skipped (123 total tests)
 ```
 
 Expected tail of the Python run:
 
 ```text
-Ran 7 tests in 0.120s
+Ran 263 tests
 
 OK
 ```
@@ -382,7 +435,7 @@ What each suite is worth running for:
 | `forge test --match-path test/Pattern2Fuzz.t.sol` | daily spending-cap accounting under random inputs (256 runs per property) |
 | `forge test --match-path test/Pattern2Invariant.t.sol` | sequence-level invariants over random days, values, cap changes, pause/resume and token transfers: no execution leaves the recorded spend above the cap in force at that moment, none succeeds while paused, the nonce advances once per successful execution, the balance matches the outflow the target actually received, and today's token spend never exceeds a non-zero token cap (256 runs, 128k calls) |
 | `forge test --match-path test/AttackComparison.t.sol` | the same stolen-key attack against all three patterns: Pattern 1 drains at once, Pattern 2 is held to the cap and then drained over days, Pattern 3 needs a second agent |
-| `python -m unittest discover -s tests -v` | EIP-712 digest parity between the Python signer and the Solidity contract |
+| `python -m unittest discover -s tests -v` | EIP-712 digest parity between the Python signer and the Solidity contract, plus the dry-run agent's address validation, calldata encoding, config precedence and policy loop |
 
 The signing script is interactive with the environment, not with a wallet prompt. If
 you run it unconfigured it fails fast instead of guessing:
@@ -412,6 +465,29 @@ python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
 ```
 
+### Run the agent demo (dry run)
+
+`agent/` is a read-only agent loop over a deployed Pattern 2 executor. It proposes a
+metered ERC-20 transfer, reads the executor's policy, evaluates the proposal, records
+it in SQLite and writes a JSON report. It never signs, sends or broadcasts a
+transaction: `agent/config/agent.json` must keep `"dry_run": true` for a run to start
+at all, and there is no flag that turns that off.
+
+```bash
+python -m pip install -r agent/requirements.txt   # first run only
+python -m agent.main                              # one cycle
+python -m agent.main --loop                       # repeat every interval_seconds
+```
+
+The demo config contains the verified Base Sepolia RPC endpoint, deployed contract
+addresses, expected runtime code hashes, signer and admin addresses, and a fixed
+read-only transfer proposal. Set `BASE_SEPOLIA_RPC_URL` in the environment to
+override the configured RPC endpoint when needed; environment configuration takes
+precedence. No private key or signing credential is included in the agent package.
+
+A rejected transfer is a normal recorded outcome, not a connection or execution
+failure. The agent remains read-only regardless of the RPC endpoint. See
+[agent/README.md](agent/README.md) for configuration, report fields and limits.
 ### Sign a test Intent
 
 Refer to the Python signer documentation and example configuration before running the signing script.
@@ -496,7 +572,7 @@ The third row is the honest boundary of the second: a daily cap is a rate limit,
 - [ ] An arbiter-transfer mechanism, so a lost arbiter key cannot freeze governance; this needs a redesign because `arbiter` is `immutable` today.
 - [ ] A separate agent-admission role for Pattern 3.
 - [ ] More flexible target and function-level policies.
-- [ ] ERC-20 spending limits.
+- [ ] Broader ERC-20 outflow controls covering pre-existing allowances and indirect transferFrom flows.
 - [ ] Formal verification of critical execution properties.
 - [ ] Improved monitoring guidance.
 

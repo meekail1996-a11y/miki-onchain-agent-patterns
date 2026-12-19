@@ -17,3 +17,7 @@ venv/
 .venv/
 .tools/
 .DS_Store
+
+# Agent demo local output
+agent/data/*.db
+agent/reports/*.json

@@ -21,6 +21,17 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root" || exit 1
 
 forge_bin="${FORGE:-forge}"
+# A bare `forge` that is not on PATH is not fatal on Windows: the repository's own
+# convention (AGENTS.md, CONTRIBUTING.md) is to call the binary from ~/.foundry/bin.
+# An explicit FORGE is never overridden.
+if [ -z "${FORGE+x}" ] && ! command -v forge >/dev/null 2>&1; then
+  for candidate in "$HOME/.foundry/bin/forge.exe" "$HOME/.foundry/bin/forge"; do
+    if [ -x "$candidate" ]; then
+      forge_bin="$candidate"
+      break
+    fi
+  done
+fi
 python_bin="${PYTHON:-python3}"
 failures=0
 

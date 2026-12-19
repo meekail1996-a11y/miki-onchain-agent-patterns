@@ -51,6 +51,32 @@ contract RebateRouter {
     }
 }
 
+/// @dev Simulates a target that catches an internal out-of-gas failure.
+contract BestEffortTarget {
+    bool public outerRan;
+    bool public innerSucceeded;
+    uint256 public sink;
+
+    function heavyStep() external {
+        require(msg.sender == address(this), "self only");
+
+        for (uint256 i = 0; i < 200; i++) {
+            sink = uint256(keccak256(abi.encode(sink, i)));
+        }
+
+        innerSucceeded = true;
+    }
+
+    function run() external {
+        outerRan = true;
+
+        try this.heavyStep() {
+        } catch {
+            // Deliberately ignores the failed inner operation.
+        }
+    }
+}
+
 /// @notice Pins guarantees that docs/security.md claims but the existing suites
 /// did not exercise: signature malleability, cross-chain replay, the inclusive
 /// deadline boundary, expired-proposal recovery, nonce squatting, removed-agent
@@ -1080,7 +1106,46 @@ contract SecurityReviewTest is Test {
         assertEq(bounded.lastSpendingResetDay(), 1, "reset advanced on the first execution");
         assertEq(address(target).balance, 2 ether, "full cap available on the new day");
     }
+    /// @notice A Metered ERC-20 Intent rejected during pause remains valid after resume.
+    function test_ResumeExecutesTheSameSignedMeteredIntent() public {
+        Pattern2_BoundedAutonomy bounded = new Pattern2_BoundedAutonomy(signer, 1 ether);
+        MockToken token = new MockToken();
+        token.mint(address(bounded), 1_000e18);
 
+        bounded.addTarget(address(token));
+        bounded.addMeteredToken(address(token), 100e18);
+
+        address recipient = makeAddr("metered-recipient");
+
+        Pattern1_PlannerExecutor.Intent memory payment = _intent(
+            address(token),
+            0,
+            abi.encodeCall(ERC20.transfer, (recipient, 40e18)),
+            0,
+            block.timestamp + 1 hours
+        );
+        bytes memory paymentSignature = _sign(address(bounded), payment);
+
+        bounded.emergencyStop(true);
+
+        vm.expectRevert(Pattern2_BoundedAutonomy.ContractPaused.selector);
+        bounded.execute(payment, paymentSignature);
+
+        assertEq(bounded.nonce(), 0, "paused attempt consumed no nonce");
+        assertEq(bounded.tokenSpentToday(address(token)), 0, "paused attempt charged no token budget");
+        assertEq(token.balanceOf(recipient), 0, "no tokens moved while paused");
+        assertEq(token.balanceOf(address(bounded)), 1_000e18, "executor balance untouched while paused");
+
+        bounded.emergencyStop(false);
+        bounded.execute(payment, paymentSignature);
+
+        assertEq(bounded.nonce(), 1, "resumed Intent advanced the nonce");
+        assertEq(bounded.tokenSpentToday(address(token)), 40e18, "resumed Intent charged the token budget");
+        assertEq(token.balanceOf(recipient), 40e18, "recipient paid after resume");
+        assertEq(token.balanceOf(address(bounded)), 960e18, "executor debited exactly once");
+        assertEq(bounded.dailySpent(), 0, "native accounting untouched");
+        assertEq(bounded.paused(), false, "the contract is running again");
+    }
     // ------------------------------------------- ERC-20 accounting boundaries (M3)
 
     /// `approve` moves no balance, so no before/after reading of the executor's balance could
@@ -1144,6 +1209,63 @@ contract SecurityReviewTest is Test {
         assertEq(token.balanceOf(spender), 1_000e18, "pulled outside any execution");
         assertEq(bounded.nonce(), nonceBefore, "no Intent was consumed");
         assertEq(bounded.dailySpent(), 0, "there is no execution to charge");
+    }
+
+    /// M-02: emergency pause blocks new executor Intents but does not revoke
+    /// an allowance granted before the pause. The spender can still pull tokens
+    /// directly through transferFrom while the executor is paused.
+    function test_PreExistingAllowanceCanBePulledWhileExecutorIsPaused() public {
+        Pattern2_BoundedAutonomy bounded = new Pattern2_BoundedAutonomy(
+            signer,
+            1 ether
+        );
+        MockToken token = new MockToken();
+        PullRouter router = new PullRouter();
+
+        uint256 amount = 500e18;
+        token.mint(address(bounded), amount);
+
+        // A pre-existing allowance granted before the emergency pause.
+        vm.prank(address(bounded));
+        token.approve(address(router), amount);
+
+        bounded.addTarget(address(router));
+
+        uint256 nonceBefore = bounded.nonce();
+        uint256 spentBefore = bounded.dailySpent();
+
+        // Activate the emergency pause.
+        bounded.emergencyStop(true);
+        assertTrue(bounded.paused(), "executor must be paused");
+
+        // New executor Intents are blocked.
+        Pattern1_PlannerExecutor.Intent memory intent = _intent(
+            address(router),
+            0,
+            abi.encodeCall(
+                PullRouter.pull,
+                (token, address(bounded), amount)
+            ),
+            nonceBefore,
+            block.timestamp + 1 hours
+        );
+
+        vm.expectRevert(Pattern2_BoundedAutonomy.ContractPaused.selector);
+        bounded.execute(intent, _sign(address(bounded), intent));
+
+        // But the router can still use its pre-existing allowance directly.
+        router.pull(token, address(bounded), amount);
+
+        assertEq(token.balanceOf(address(router)), amount, "router pulled tokens");
+        assertEq(token.balanceOf(address(bounded)), 0, "executor lost its tokens");
+        assertEq(
+            token.allowance(address(bounded), address(router)),
+            0,
+            "allowance was consumed, not revoked by pause"
+        );
+        assertEq(bounded.nonce(), nonceBefore, "no executor Intent was consumed");
+        assertEq(bounded.dailySpent(), spentBefore, "native accounting unchanged");
+        assertTrue(bounded.paused(), "executor remains paused");
     }
 
     /// The loss does not require the token to be the target: a target that pulls with
@@ -1342,4 +1464,89 @@ contract SecurityReviewTest is Test {
         assertEq(token.balanceOf(address(bounded)), executorBalance);
     }
 
+    // ------------------------------------------------ Relayer gas manipulation (M-03)
+
+    /// With sufficient gas, both the outer call and the internal operation succeed.
+    function test_RelayerGasGriefingControlWithFullGas() public {
+        Pattern1_PlannerExecutor executor =
+            new Pattern1_PlannerExecutor(signer);
+
+        BestEffortTarget target = new BestEffortTarget();
+
+        Pattern1_PlannerExecutor.Intent memory intent = _intent(
+            address(target),
+            0,
+            abi.encodeCall(BestEffortTarget.run, ()),
+            0,
+            block.timestamp + 1 hours
+        );
+
+        bytes memory signature = _sign(address(executor), intent);
+
+        executor.execute(intent, signature);
+
+        assertTrue(target.outerRan(), "outer call should run");
+        assertTrue(target.innerSucceeded(), "inner operation should succeed");
+        assertEq(executor.nonce(), 1, "nonce should advance");
+    }
+
+    /// Searches for a gas limit where the outer call succeeds but the
+    /// target catches an internal out-of-gas failure. The executor then
+    /// consumes the nonce despite the intended inner operation not completing.
+    function test_RelayerGasGriefingConsumesNonceWithoutEffect() public {
+        Pattern1_PlannerExecutor executor =
+            new Pattern1_PlannerExecutor(signer);
+
+        BestEffortTarget target = new BestEffortTarget();
+
+        Pattern1_PlannerExecutor.Intent memory intent = _intent(
+            address(target),
+            0,
+            abi.encodeCall(BestEffortTarget.run, ()),
+            0,
+            block.timestamp + 1 hours
+        );
+
+        bytes memory signature = _sign(address(executor), intent);
+
+        bytes memory callData = abi.encodeCall(
+            Pattern1_PlannerExecutor.execute,
+            (intent, signature)
+        );
+
+        uint256 griefGas;
+
+        for (uint256 g = 50_000; g <= 2_000_000; g += 5_000) {
+            uint256 snapshotId = vm.snapshotState();
+
+            (bool ok,) = address(executor).call{gas: g}(callData);
+
+            bool reproduced =
+                ok &&
+                target.outerRan() &&
+                !target.innerSucceeded();
+
+            vm.revertToState(snapshotId);
+
+            if (reproduced) {
+                griefGas = g;
+                break;
+            }
+        }
+
+        assertGt(griefGas, 0, "no griefing gas window found");
+
+        // Execute again at the discovered gas limit.
+        (bool finalOk,) = address(executor).call{gas: griefGas}(callData);
+
+        assertTrue(finalOk, "outer execution should succeed");
+        assertTrue(target.outerRan(), "outer call should run");
+        assertFalse(
+            target.innerSucceeded(),
+            "inner operation should not complete"
+        );
+        assertEq(executor.nonce(), 1, "nonce was consumed");
+
+        emit log_named_uint("Relayer gas limit", griefGas);
+    }
 }
