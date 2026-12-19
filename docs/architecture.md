@@ -10,8 +10,7 @@ behave as described; they do not show the absence of vulnerabilities. See
 [`docs/security.md`](security.md) for the static-analysis findings and the deliberate
 limitations, and [`docs/patterns.md`](patterns.md) for a per-pattern walkthrough.
 
-Evidence at the time of writing: 123 Solidity tests in 10 suites, 5 invariants over 256 runs
-and 128,000 handler calls, 264 Python tests, and 4 CI jobs in `.github/workflows/tests.yml` that run on pushes to `main` and pull requests.
+Evidence at the time of writing: 142 Solidity tests in 11 suites, 5 invariants over 256 runs and 128,000 handler calls, 264 Python tests, and 4 CI jobs in `.github/workflows/tests.yml` that run on pushes to `main` and pull requests.
 Reproduce all of it with `bash scripts/verify_all.sh`.
 
 ## Current Python Agent demo (read-only)
