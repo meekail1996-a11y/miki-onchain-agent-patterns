@@ -514,6 +514,53 @@ contract Pattern2TokenBucketTest is Test {
         assertEq(executor.remainingToken(address(badToken)), 25);
     }
 
+
+    function testFuzz_NativeRefillNeverExceedsCapacity(uint256 elapsed) public {
+        elapsed = bound(elapsed, 0, 365 days);
+        Pattern1_PlannerExecutor.Intent memory intent =
+            _nativeIntent(address(receiver), PER_TX, 0);
+        executor.execute(intent, _sign(intent));
+
+        vm.warp(block.timestamp + elapsed);
+        uint256 expectedAdded = Math.mulDiv(elapsed, RATE_PER_DAY, 1 days);
+        uint256 expected = CAPACITY - PER_TX + expectedAdded;
+        if (expected > CAPACITY) expected = CAPACITY;
+        assertEq(executor.remainingNative(), expected);
+        assertLe(executor.remainingNative(), CAPACITY);
+    }
+
+    function testFuzz_ConfigChangeNeverCreatesCreditAboveNewCapacity(
+        uint256 elapsed,
+        uint256 newCapacity
+    ) public {
+        elapsed = bound(elapsed, 0, 30 days);
+        newCapacity = bound(newCapacity, 1 ether, RATE_PER_DAY);
+        Pattern1_PlannerExecutor.Intent memory intent =
+            _nativeIntent(address(receiver), PER_TX, 0);
+        executor.execute(intent, _sign(intent));
+
+        vm.warp(block.timestamp + elapsed);
+        uint256 before = executor.remainingNative();
+        executor.setNativeLimits(newCapacity, RATE_PER_DAY, newCapacity);
+        uint256 afterChange = executor.remainingNative();
+        assertLe(afterChange, newCapacity);
+        assertLe(afterChange, before);
+    }
+
+    function testFuzz_TokenRefillIsMonotonicAndCapped(uint256 firstElapsed, uint256 secondElapsed) public {
+        firstElapsed = bound(firstElapsed, 0, 30 days);
+        secondElapsed = bound(secondElapsed, 0, 30 days);
+        Pattern1_PlannerExecutor.Intent memory intent = _tokenIntent(10_000_000, 0);
+        executor.execute(intent, _sign(intent));
+
+        vm.warp(block.timestamp + firstElapsed);
+        uint256 firstRemaining = executor.remainingToken(address(token));
+        vm.warp(block.timestamp + secondElapsed);
+        uint256 secondRemaining = executor.remainingToken(address(token));
+        assertGe(secondRemaining, firstRemaining);
+        assertLe(secondRemaining, 25_000_000);
+    }
+
     function _intentForBadToken(
         address badToken,
         uint256 amount,

@@ -1,4 +1,4 @@
-﻿
+
 # On-chain Agent Patterns
 
 [![Tests](https://github.com/meekail1996-a11y/miki-onchain-agent-patterns/actions/workflows/tests.yml/badge.svg)](https://github.com/meekail1996-a11y/miki-onchain-agent-patterns/actions/workflows/tests.yml) [![Latest Release](https://img.shields.io/github/v/release/meekail1996-a11y/miki-onchain-agent-patterns)](https://github.com/meekail1996-a11y/miki-onchain-agent-patterns/releases)
@@ -407,7 +407,7 @@ no deployment are required; only the first dependency install needs network acce
 
 ```bash
 git submodule update --init --recursive
-forge test                                   # 142 Solidity tests
+forge test                                   # 145 Solidity tests
 python -m pip install -r requirements.txt    # first run only
 python -m unittest discover -s tests -v      # 264 Python tests
 ```
@@ -415,7 +415,7 @@ python -m unittest discover -s tests -v      # 264 Python tests
 Expected tail of the Solidity run:
 
 ```text
-Ran 11 test suites: 142 tests passed, 0 failed, 0 skipped (142 total tests)
+Ran 11 test suites: 145 tests passed, 0 failed, 0 skipped (145 total tests)
 ```
 
 Expected tail of the Python run:
