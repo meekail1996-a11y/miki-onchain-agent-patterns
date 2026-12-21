@@ -9,6 +9,8 @@ import json
 import os
 from pathlib import Path
 
+from agent.agent.attribution import resolve_builder_code
+
 DEFAULT_CONFIG_PATH = "agent/config/agent.json"
 
 RPC_URL_ENV_VAR = "BASE_SEPOLIA_RPC_URL"
@@ -181,5 +183,11 @@ def load_config(config_path=DEFAULT_CONFIG_PATH, environ=None):
 
     _resolve_expected_chain_id(network)
     _resolve_interval_seconds(config["agent"])
+
+    # Builder Code attribution: BUILDER_CODE env var wins, then
+    # `agent.builder_code`, then the documented default. An empty value
+    # disables it. Validation happens here so a malformed code fails at
+    # load time, not when calldata is built.
+    config["agent"]["builder_code"] = resolve_builder_code(config, environ)
 
     return config

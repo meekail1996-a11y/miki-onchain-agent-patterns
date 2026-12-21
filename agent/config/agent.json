@@ -18,6 +18,7 @@
                   "recipient_address":  "0x307D0379045B055e0b1Fe58AFebeE6070559fa0F",
                   "transfer_amount":  "1000000",
                   "interval_seconds":  86400,
-                  "dry_run":  true
+                  "dry_run":  true,
+                  "builder_code":  "bc_4ondkpg4"
               }
 }

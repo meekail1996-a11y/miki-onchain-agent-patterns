@@ -27,6 +27,7 @@ import json
 import logging
 import os
 import sys
+from agent.agent.attribution import build_data_suffix, resolve_builder_code
 from agent.agent.cmc_client import CmcClient, CmcError
 from agent.agent.adapter import TransferRequest
 from agent.agent.chain_reader import (
@@ -241,6 +242,14 @@ def run_once(
     engine = policy_engine or PolicyEngine()
     evaluation = engine.evaluate_transfer(policy, amount, executor_balance)
 
+    # ERC-8021 attribution for the eventual outer execute() transaction.
+    # The suffix is reported separately and is NOT appended to the
+    # proposal calldata: that calldata becomes Intent.data inside the
+    # EIP-712 signed message, so appending there would change the
+    # signature and the executor's inner call.
+    # load_config already applied the env override; environ={} keeps a
+    # directly-constructed config deterministic in tests.
+    builder_code = resolve_builder_code(config, environ={})
     proposal = {
         "mode": "DRY_RUN",
         "token_address": token_address,
@@ -249,6 +258,15 @@ def run_once(
         "value_wei": "0",
         "calldata": build_transfer_calldata(recipient_address, amount),
         "executor_token_balance": str(executor_balance),
+        "attribution": {
+            "builder_code": builder_code,
+            "data_suffix": (
+                "0x" + build_data_suffix(builder_code).hex()
+                if builder_code
+                else None
+            ),
+            "applies_to": "outer execute() transaction calldata",
+        },
     }
     canonical_block_hash = reader.get_block_hash(snapshot_block)
     if canonical_block_hash.lower() != network["block_hash"].lower():

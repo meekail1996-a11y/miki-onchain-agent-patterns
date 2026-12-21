@@ -406,21 +406,21 @@ no deployment are required; only the first dependency install needs network acce
 
 ```bash
 git submodule update --init --recursive
-forge test                                   # 123 Solidity tests
+forge test                                   # 125 Solidity tests
 python -m pip install -r requirements.txt    # first run only
-python -m unittest discover -s tests -v      # 264 Python tests
+python -m unittest discover -s tests -v      # 283 Python tests
 ```
 
 Expected tail of the Solidity run:
 
 ```text
-Ran 10 test suites in 61.33s (62.76s CPU time): 123 tests passed, 0 failed, 0 skipped (123 total tests)
+Ran 11 test suites: 125 tests passed, 0 failed, 0 skipped (125 total tests)
 ```
 
 Expected tail of the Python run:
 
 ```text
-Ran 263 tests
+Ran 283 tests
 
 OK
 ```

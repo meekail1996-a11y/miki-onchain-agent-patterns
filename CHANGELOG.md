@@ -10,6 +10,15 @@ While the project is at `0.x`, breaking changes may land in minor versions.
 
 ### Added
 
+- ERC-8021 Builder Code attribution for demo/agent transactions
+  (`agent/agent/attribution.py`): schema-0 data suffix for the maintainer's public
+  Builder Code `bc_4ondkpg4`, configurable via `BUILDER_CODE` or
+  `agent.builder_code` (empty disables). The suffix applies to the outer
+  `execute()` transaction calldata only and never enters the EIP-712 signed
+  Intent; the agent remains read-only and sends nothing. Pinned by 19 Python
+  tests (`tests/test_attribution.py`) and 2 Solidity tests
+  (`test/BuilderCodeAttribution.t.sol`) proving execution ignores the suffix.
+
 - `contracts/DemoToken.sol`: a minimal, non-upgradeable ERC-20 for the Base Sepolia
   demo, built on the existing OpenZeppelin 5.0.2 dependency. The whole supply is minted
   once to the deployer in the constructor, decimals are fixed at 6, and there is no
