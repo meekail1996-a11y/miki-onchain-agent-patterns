@@ -32,8 +32,13 @@ Because the proposal is a metered ERC-20 transfer, it carries no native value
 
 ## Setup
 
+Use a virtual environment (on macOS/Linux the interpreter is usually `python3`,
+not `python`; inside the activated environment `python` works everywhere):
+
 ```bash
-python -m pip install -r agent/requirements.txt
+python3 -m venv .venv                        # first run only
+source .venv/bin/activate                    # Windows: .venv\Scripts\activate
+python -m pip install -r requirements.txt -r agent/requirements.txt
 ```
 
 `agent/requirements.txt` pins `web3`. Run these commands from the repository root,
@@ -182,7 +187,9 @@ A successful cycle prints the decision and exits `0`:
 ```
 
 A configuration or connection problem prints `Agent stopped: <reason>` on stderr and
-exits `1`. A rejected transfer is not an error: it is recorded as a normal outcome
+exits `1`. If the reason is `Could not connect to the configured RPC endpoint`,
+it is usually transient: wait a few seconds and run the same command once more
+before changing configuration. A rejected transfer is not an error: it is recorded as a normal outcome
 with `approved: false` and a list of reasons.
 
 ## What the report contains
