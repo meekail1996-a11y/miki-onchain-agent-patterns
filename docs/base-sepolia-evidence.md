@@ -16,29 +16,29 @@ Evidence commit: c064453
 
 ### DemoToken
 
-- Address: `0x73890C1484DA5a81e199c6Cf63073d360B82c500`
+- Address: [`0x73890C1484DA5a81e199c6Cf63073d360B82c500`](https://sepolia.basescan.org/address/0x73890C1484DA5a81e199c6Cf63073d360B82c500)
 - Name: On-chain Agent Guard Demo Token
 - Symbol: OAGD
 - Decimals: 6
 - Total supply: 1,000,000 OAGD
 - Deployment transaction:
-  `0xf6fbd6bf2c81da84998b34ebb52bb863295eaf261e086e8f730a3f18d86119fb`
+  [`0xf6fbd6bf2c81da84998b34ebb52bb863295eaf261e086e8f730a3f18d86119fb`](https://sepolia.basescan.org/tx/0xf6fbd6bf2c81da84998b34ebb52bb863295eaf261e086e8f730a3f18d86119fb)
 
 ### Pattern2 Executor
 
-- Address: `0x3D71e4B23DDb2076a839C6B56b8e2157010EbD90`
+- Address: [`0x3D71e4B23DDb2076a839C6B56b8e2157010EbD90`](https://sepolia.basescan.org/address/0x3D71e4B23DDb2076a839C6B56b8e2157010EbD90)
 - Deployment transaction:
-  `0x316c8178408ad7ec6cb755f1eaa2a6dd1e05c88bc83d82cf9e9a84232647e881`
-- Admin: `0x307D0379045B055e0b1Fe58AFebeE6070559fa0F`
-- Agent signer: `0xB8A38aa0f8446bA6FF392a9d295a8ec62b65821d`
+  [`0x316c8178408ad7ec6cb755f1eaa2a6dd1e05c88bc83d82cf9e9a84232647e881`](https://sepolia.basescan.org/tx/0x316c8178408ad7ec6cb755f1eaa2a6dd1e05c88bc83d82cf9e9a84232647e881)
+- Admin: [`0x307D0379045B055e0b1Fe58AFebeE6070559fa0F`](https://sepolia.basescan.org/address/0x307D0379045B055e0b1Fe58AFebeE6070559fa0F)
+- Agent signer: [`0xB8A38aa0f8446bA6FF392a9d295a8ec62b65821d`](https://sepolia.basescan.org/address/0xB8A38aa0f8446bA6FF392a9d295a8ec62b65821d)
 
 ## 3. On-chain Configuration Transactions
 
 | Operation | Transaction hash |
 |---|---|
-| Allow DemoToken as target | `0x5bd1a884fb553226e57be37053c2198e728c5cd649b2142b1e89deb8a2a80eb9` |
-| Register metered token | `0x9fe2f4d90f123a4a28c052149d4c3bbda95371d0bd745bcc6ac9a580e5d962a3` |
-| Fund executor with 100 OAGD | `0x7c1e707b55aab2c63301582bbbd3f28e764f6e67de53b5310959cd37e5526ba9` |
+| Allow DemoToken as target | [`0x5bd1a884fb553226e57be37053c2198e728c5cd649b2142b1e89deb8a2a80eb9`](https://sepolia.basescan.org/tx/0x5bd1a884fb553226e57be37053c2198e728c5cd649b2142b1e89deb8a2a80eb9) |
+| Register metered token | [`0x9fe2f4d90f123a4a28c052149d4c3bbda95371d0bd745bcc6ac9a580e5d962a3`](https://sepolia.basescan.org/tx/0x9fe2f4d90f123a4a28c052149d4c3bbda95371d0bd745bcc6ac9a580e5d962a3) |
+| Fund executor with 100 OAGD | [`0x7c1e707b55aab2c63301582bbbd3f28e764f6e67de53b5310959cd37e5526ba9`](https://sepolia.basescan.org/tx/0x7c1e707b55aab2c63301582bbbd3f28e764f6e67de53b5310959cd37e5526ba9) |
 
 Verified configuration:
 
@@ -218,3 +218,37 @@ The optional market context is report-only. If the provider is unavailable, the 
 - Local report and SQLite journal files remain excluded from Git.
 
 This run provides additional evidence of a successful live-testnet policy evaluation and report generation. It does not demonstrate transaction signing, transaction submission, or actual token execution.
+
+## 11. Fresh Read-only Verification — 2026-12-22 (v0.2.1)
+
+Release state at verification time:
+
+- `main` and tag `v0.2.1`: commit `060290d2081db36f93d6ca12a3468b95a7dc23a2`
+  (https://github.com/meekail1996-a11y/miki-onchain-agent-patterns/releases/tag/v0.2.1)
+- Token Bucket PR #2 remains open, draft and unmerged; it is not part of v0.2.1.
+
+A read-only RPC verification was performed against Base Sepolia
+(chain ID 84532) at block 75055564
+(block hash `0xfcba0521566d0102d5c5b37efffa1dae84fc98cbb9010b691e742dfe8b96f52b`).
+No transaction was sent and nothing was signed.
+
+Verified values, all matching the expected deployment configuration:
+
+- DemoToken: [`0x73890C1484DA5a81e199c6Cf63073d360B82c500`](https://sepolia.basescan.org/address/0x73890C1484DA5a81e199c6Cf63073d360B82c500), symbol OAGD, 6 decimals
+- Pattern2 Executor: [`0x3D71e4B23DDb2076a839C6B56b8e2157010EbD90`](https://sepolia.basescan.org/address/0x3D71e4B23DDb2076a839C6B56b8e2157010EbD90)
+- Admin: [`0x307D0379045B055e0b1Fe58AFebeE6070559fa0F`](https://sepolia.basescan.org/address/0x307D0379045B055e0b1Fe58AFebeE6070559fa0F)
+- Agent signer: [`0xB8A38aa0f8446bA6FF392a9d295a8ec62b65821d`](https://sepolia.basescan.org/address/0xB8A38aa0f8446bA6FF392a9d295a8ec62b65821d)
+- Executor token balance: 100000000 base units (100 OAGD)
+- Token daily cap: 10000000 base units (10 OAGD); token spent today: 0
+- Native daily cap: 0; native daily spent: 0
+- Policy paused: false
+- DemoToken allowed target: true; metered token known: true
+- Executor nonce: 0
+- Runtime code hashes match the pins in section 4.
+
+This verification does not demonstrate a real attributed transaction,
+a successful on-chain `execute()`, or an on-chain rejection; none has
+been recorded yet. The system remains an unaudited Base Sepolia
+demonstration, not production-ready and not intended for real funds.
+
+**Planner proposes. Executor enforces.**
