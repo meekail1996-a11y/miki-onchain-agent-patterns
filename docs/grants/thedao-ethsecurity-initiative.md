@@ -2,7 +2,7 @@
 
 Working draft for https://initiatives.thedao.fund/submit.
 
-The public baseline is commit `5b3e11b` on `main`, including the ERC-2612 permit security coverage and 118 Foundry tests across 10 suites. The current local working tree on `base-sepolia-agent-demo` has 123 Solidity tests and 264 Python tests. These local additions have not yet been pushed to `main` or confirmed by CI. The latest local verification results are recorded in the README.
+The public baseline is commit `5b3e11b` on `main`, including the ERC-2612 permit security coverage and 118 Foundry tests across 10 suites. The current local working tree on `base-sepolia-agent-demo` has 125 Solidity tests and 283 Python tests. These local additions have not yet been pushed to `main` or confirmed by CI. The latest local verification results are recorded in the README.
 
 The project deliberately separates **what already exists** from **what the grant would fund**. The requested funding is for independent review, systematic mutation testing, further ERC-20 exposure controls, and administrative key-rotation hardening â€” not for work already completed.
 
@@ -35,7 +35,7 @@ author can build, not a shipped capability.
 | Component | State |
 |---|---|
 | Three reference contracts (planner/executor, bounded autonomy, multi-agent arbitration) | Merged, `v0.1.8` |
-| Solidity suite | Public `main` baseline: 118 tests in 10 suites. Current local working tree: 123 tests in 10 suites, including demo-token coverage; local additions are not yet merged or CI-confirmed |
+| Solidity suite | Public `main` baseline: 118 tests in 10 suites. Current local working tree: 125 tests in 11 suites, including demo-token coverage; local additions are not yet merged or CI-confirmed |
 | Metered ERC-20 transfer path (M3 v1) | Merged to `main`; 23 of the suite's tests cover it |
 | Sequence-level invariants | 5 invariants, 256 runs, 128,000 handler calls; all five invariant properties pass locally |
 | Python EIP-712 signer and digest-parity tests | 7 tests, green in CI |
@@ -246,8 +246,8 @@ These results include local changes that have not yet been pushed to `main`.
 
 ```bash
 git submodule update --init --recursive
-forge test                                   # 123 Solidity tests, 10 suites
-python -m unittest discover -s tests -v      # 264 Python tests
+forge test                                   # 125 Solidity tests, 11 suites
+python -m unittest discover -s tests -v      # 283 Python tests
 
 The repository's documentation guard is part of CI: a README that quotes a stale test count,
 or a document that names a test the suite does not have, fails the build. That guard was

@@ -85,10 +85,26 @@ values with values you have independently verified:
     "recipient_address": "<recipient of the proposed transfer>",
     "transfer_amount": "1000000",
     "interval_seconds": 86400,
-    "dry_run": true
+    "dry_run": true,
+    "builder_code": "bc_4ondkpg4"
   }
 }
 ```
+
+`builder_code` is the public ERC-8021 Builder Code used for attribution. The
+dry-run proposal reports the schema-0 data suffix separately; a future sender
+appends it to the outer `execute()` transaction calldata, never to the signed
+Intent's `data`. The `BUILDER_CODE` environment variable overrides the file
+value, and an empty value disables attribution. This agent still signs and
+sends nothing.
+
+To verify attribution on Base Sepolia once a sender exists: submit one
+`execute()` transaction whose calldata ends with the reported `data_suffix`,
+open it on Sepolia Basescan, and confirm the input data ends with the 16-byte
+`8021` marker and decodes to the Builder Code (or use the Builder Code
+Validation tool). Base Dashboard analytics cover Base Mainnet only, so keep
+the Sepolia transaction hash as the evidence. This has not been run yet: the
+agent is read-only and no funded test key is configured.
 
 `transfer_amount` is in the token's base units, so `"1000000"` is 1.0 for a 6-decimal
 token. The repository does not ship deployed addresses; use ones you deployed or can
