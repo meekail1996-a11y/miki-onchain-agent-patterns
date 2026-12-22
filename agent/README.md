@@ -246,6 +246,45 @@ The day boundary is lazy: when `current_day > last_reset_day` the engine treats
 `effective_spent` as `0` without writing anything, which is what the contract does on
 its next execution.
 
+## Try a documented rejection (dry run)
+
+The default proposal is `"transfer_amount": "1000000"` (1 OAGD) in
+`agent/config/agent.json`. To evaluate a proposal that crosses the demo's
+10 OAGD daily cap, temporarily change only that local value:
+
+1. In `agent/config/agent.json`, change `"transfer_amount": "1000000"` to
+   `"transfer_amount": "11000000"` (11 OAGD). Leave `"dry_run": true` unchanged.
+2. Run one cycle:
+
+   ```bash
+   python -m agent.main
+   ```
+
+3. Check the printed decision and the JSON report written under
+   `agent/reports/`. The expected outcome is:
+
+   ```json
+   {
+     "approved": false,
+     "reasons": ["Daily token spending cap exceeded"],
+     "transaction_sent": false
+   }
+   ```
+
+   `approved` and `reasons` are the policy evaluation; `transaction_sent` is a
+   report field and remains `false`. Additional reasons can appear if another
+   policy condition also fails at the time of the run.
+4. Restore `"transfer_amount": "1000000"` in `agent/config/agent.json`. This is a
+   local, reversible experiment; do not commit the temporary config change.
+
+This demonstrates the project's boundary: **Planner proposes. Executor
+enforces.** Proposing 11 OAGD does not grant authority to spend 11 OAGD. The
+rejection in this scenario is produced by the local dry-run policy evaluation,
+before any signing or broadcast; it is not evidence of an on-chain rejection,
+and this demo sends no transaction. The on-chain Executor contract is the final
+authority for any real execution because it re-checks its own limits when an
+authorized execution is attempted.
+
 ## Tests
 
 ```bash
