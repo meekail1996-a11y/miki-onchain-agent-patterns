@@ -47,9 +47,14 @@ Windows PowerShell:
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt -r agent/requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r agent/requirements.txt
 ```
+
+This calls the virtual environment's interpreter directly, so no activation
+script runs and no PowerShell execution-policy change is needed. If `python`
+is not recognised (or opens the Microsoft Store), create the environment with
+the Python launcher instead: `py -3 -m venv .venv`, then use the same
+`.\.venv\Scripts\python.exe` command above.
 
 `agent/requirements.txt` pins `web3`. Run these commands from the repository root,
 because the package is imported as `agent.main`.

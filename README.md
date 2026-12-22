@@ -437,14 +437,20 @@ Windows PowerShell:
 ```powershell
 forge test
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt -r agent/requirements.txt
-python -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r agent/requirements.txt
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
+The Windows commands call the virtual environment's interpreter directly, so
+no activation script runs and no PowerShell execution-policy change is needed.
+If `python` is not recognised (or opens the Microsoft Store), use the Python
+launcher instead for the first command: `py -3 -m venv .venv`, then continue
+with the same `.\.venv\Scripts\python.exe` commands.
+
 Both requirements files are installed together here so the agent demo below
-works without a second install step. Inside the activated virtual environment,
-`python` refers to that environment's interpreter on every platform.
+works without a second install step. On macOS/Linux the activated environment
+makes `python` refer to that environment's interpreter; on Windows the
+explicit `.\.venv\Scripts\python.exe` path does the same without activation.
 
 Expected tail of the Solidity run:
 
@@ -572,6 +578,10 @@ documentation guard — with one command:
 ```bash
 bash scripts/verify_all.sh
 ```
+
+On Windows this script needs Git Bash or WSL; it does not run in native
+PowerShell. The `forge test` and Python commands above run in PowerShell
+directly.
 
 Prerequisites: submodules initialized, `forge` on PATH (or `FORGE` pointing at
 the binary), and the Python dependencies installed in the activated virtual
