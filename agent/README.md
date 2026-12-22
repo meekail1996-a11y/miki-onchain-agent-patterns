@@ -35,9 +35,19 @@ Because the proposal is a metered ERC-20 transfer, it carries no native value
 Use a virtual environment (on macOS/Linux the interpreter is usually `python3`,
 not `python`; inside the activated environment `python` works everywhere):
 
+macOS / Linux:
+
 ```bash
 python3 -m venv .venv                        # first run only
-source .venv/bin/activate                    # Windows: .venv\Scripts\activate
+source .venv/bin/activate
+python -m pip install -r requirements.txt -r agent/requirements.txt
+```
+
+Windows PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt -r agent/requirements.txt
 ```
 

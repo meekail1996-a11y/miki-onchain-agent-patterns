@@ -422,12 +422,24 @@ From a fresh clone, this is everything needed to reproduce both suites. No keys 
 no deployment are required; only the first dependency install needs network access.
 The submodule step above only needs to run once per clone:
 
+macOS / Linux:
+
 ```bash
 forge test                                   # 125 Solidity tests
 python3 -m venv .venv                        # first run only
-source .venv/bin/activate                    # Windows: .venv\Scripts\activate
+source .venv/bin/activate
 python -m pip install -r requirements.txt -r agent/requirements.txt   # first run only
 python -m unittest discover -s tests -v      # 283 Python tests
+```
+
+Windows PowerShell:
+
+```powershell
+forge test
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt -r agent/requirements.txt
+python -m unittest discover -s tests -v
 ```
 
 Both requirements files are installed together here so the agent demo below
