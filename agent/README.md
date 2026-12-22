@@ -32,9 +32,29 @@ Because the proposal is a metered ERC-20 transfer, it carries no native value
 
 ## Setup
 
+Use a virtual environment (on macOS/Linux the interpreter is usually `python3`,
+not `python`; inside the activated environment `python` works everywhere):
+
+macOS / Linux:
+
 ```bash
-python -m pip install -r agent/requirements.txt
+python3 -m venv .venv                        # first run only
+source .venv/bin/activate
+python -m pip install -r requirements.txt -r agent/requirements.txt
 ```
+
+Windows PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r agent/requirements.txt
+```
+
+This calls the virtual environment's interpreter directly, so no activation
+script runs and no PowerShell execution-policy change is needed. If `python`
+is not recognised (or opens the Microsoft Store), create the environment with
+the Python launcher instead: `py -3 -m venv .venv`, then use the same
+`.\.venv\Scripts\python.exe` command above.
 
 `agent/requirements.txt` pins `web3`. Run these commands from the repository root,
 because the package is imported as `agent.main`.
@@ -182,7 +202,9 @@ A successful cycle prints the decision and exits `0`:
 ```
 
 A configuration or connection problem prints `Agent stopped: <reason>` on stderr and
-exits `1`. A rejected transfer is not an error: it is recorded as a normal outcome
+exits `1`. If the reason is `Could not connect to the configured RPC endpoint`,
+it is usually transient: wait a few seconds and run the same command once more
+before changing configuration. A rejected transfer is not an error: it is recorded as a normal outcome
 with `approved: false` and a list of reasons.
 
 ## What the report contains

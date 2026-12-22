@@ -387,29 +387,70 @@ The presence of test files does not, by itself, establish that tests have passed
 ### Requirements
 
 - Git
-- Foundry
-- Python 3.10 or newer
-- Python dependencies listed in `requirements.txt`
+- [Foundry](https://book.getfoundry.sh/getting-started/installation) — install it
+  first, then confirm `forge` is on your PATH. The suites were verified with
+  forge 1.11.0:
+
+  ```bash
+  forge --version
+  ```
+
+- Python 3.10 or newer. On macOS and most Linux systems the command is
+  `python3`, not `python`; the examples below use `python3`. On Windows, use
+  `python` (or the `py` launcher) instead.
+- Python dependencies listed in `requirements.txt` and `agent/requirements.txt`,
+  installed into a virtual environment (see below). Installing into the system
+  Python fails on many current Linux distributions with an
+  `externally-managed-environment` error; the virtual environment avoids that.
 
 ### Clone the repository
 
+For the stable, citable release, clone the tagged version:
+
 ```bash
-git clone https://github.com/meekail1996-a11y/miki-onchain-agent-patterns.git
+git clone --branch v0.2.0 https://github.com/meekail1996-a11y/miki-onchain-agent-patterns.git
 cd miki-onchain-agent-patterns
 git submodule update --init --recursive
 ```
 
+To follow the latest development instead, clone without `--branch` (that checks
+out `main`).
+
 ### Run it yourself
 
 From a fresh clone, this is everything needed to reproduce both suites. No keys and
-no deployment are required; only the first dependency install needs network access:
+no deployment are required; only the first dependency install needs network access.
+The submodule step above only needs to run once per clone:
+
+macOS / Linux:
 
 ```bash
-git submodule update --init --recursive
 forge test                                   # 125 Solidity tests
-python -m pip install -r requirements.txt    # first run only
+python3 -m venv .venv                        # first run only
+source .venv/bin/activate
+python -m pip install -r requirements.txt -r agent/requirements.txt   # first run only
 python -m unittest discover -s tests -v      # 283 Python tests
 ```
+
+Windows PowerShell:
+
+```powershell
+forge test
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r agent/requirements.txt
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+The Windows commands call the virtual environment's interpreter directly, so
+no activation script runs and no PowerShell execution-policy change is needed.
+If `python` is not recognised (or opens the Microsoft Store), use the Python
+launcher instead for the first command: `py -3 -m venv .venv`, then continue
+with the same `.\.venv\Scripts\python.exe` commands.
+
+Both requirements files are installed together here so the agent demo below
+works without a second install step. On macOS/Linux the activated environment
+makes `python` refer to that environment's interpreter; on Windows the
+explicit `.\.venv\Scripts\python.exe` path does the same without activation.
 
 Expected tail of the Solidity run:
 
@@ -455,8 +496,10 @@ forge test
 
 ### Install Python dependencies
 
+Inside the activated virtual environment created above:
+
 ```bash
-python -m pip install -r requirements.txt
+python -m pip install -r requirements.txt -r agent/requirements.txt
 ```
 
 ### Run Python tests
@@ -474,10 +517,31 @@ transaction: `agent/config/agent.json` must keep `"dry_run": true` for a run to 
 at all, and there is no flag that turns that off.
 
 ```bash
-python -m pip install -r agent/requirements.txt   # first run only
 python -m agent.main                              # one cycle
 python -m agent.main --loop                       # repeat every interval_seconds
 ```
+
+(If you skipped the combined install above, run
+`python -m pip install -r agent/requirements.txt` once first.)
+
+A successful cycle prints the decision and exits `0`, for example:
+
+```json
+{
+  "approved": true,
+  "reasons": [],
+  "remaining_before": 10000000,
+  "remaining_after": 9000000,
+  "report": "agent/reports/report_20261222_000000_000000.json"
+}
+```
+
+The full JSON report is written under `agent/reports/`. If the first run stops
+with `Agent stopped: Could not connect to the configured RPC endpoint`, that is
+usually a transient network or public-endpoint problem, not a configuration
+error: wait a few seconds and run the same command once more before changing
+anything. A rejected proposal (`approved: false` with reasons) is a normal
+recorded outcome, not a failure.
 
 The demo config contains the verified Base Sepolia RPC endpoint, deployed contract
 addresses, expected runtime code hashes, signer and admin addresses, and a fixed
@@ -514,6 +578,15 @@ documentation guard — with one command:
 ```bash
 bash scripts/verify_all.sh
 ```
+
+On Windows this script needs Git Bash or WSL; it does not run in native
+PowerShell. The `forge test` and Python commands above run in PowerShell
+directly.
+
+Prerequisites: submodules initialized, `forge` on PATH (or `FORGE` pointing at
+the binary), and the Python dependencies installed in the activated virtual
+environment (`PYTHON` can point at a specific interpreter). Expect it to take
+about a minute, most of it the Solidity suite.
 
 The test suites cover signature validation, nonce handling, execution constraints, agent voting, arbitration, and selected adversarial scenarios.
 
