@@ -552,6 +552,33 @@ precedence. No private key or signing credential is included in the agent packag
 A rejected transfer is a normal recorded outcome, not a connection or execution
 failure. The agent remains read-only regardless of the RPC endpoint. See
 [agent/README.md](agent/README.md) for configuration, report fields and limits.
+
+#### Try a documented rejection (dry run)
+
+To see the policy boundary reject a proposal without sending anything, make one
+temporary, local change in `agent/config/agent.json`: set
+`"transfer_amount": "11000000"` (11 OAGD), above the demo's 10 OAGD daily cap,
+while leaving `"dry_run": true` unchanged. Then run one cycle:
+
+```bash
+python -m agent.main
+```
+
+The expected result is a recorded rejection: the printed decision has
+`"approved": false`, its `reasons` include
+`"Daily token spending cap exceeded"`, and the written JSON report has
+`"transaction_sent": false`. Restore `"transfer_amount": "1000000"` afterwards
+and do not commit the temporary config change.
+
+This is the boundary in miniature: **Planner proposes. Executor enforces.** The
+planner may propose 11 OAGD, but the proposal does not become authority to spend.
+This particular rejection happens during the local dry-run policy evaluation; it
+is not an on-chain rejection and no transaction is signed or sent. For any real
+execution, the on-chain Executor contract remains the final authority and
+re-checks its limits itself. See
+[agent/README.md](agent/README.md#try-a-documented-rejection-dry-run) for the
+step-by-step version.
+
 ### Sign a test Intent
 
 Refer to the Python signer documentation and example configuration before running the signing script.
