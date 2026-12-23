@@ -127,6 +127,7 @@ contract AttackComparisonTest is Test {
         );
         vm.deal(address(bounded), 5 ether);
         bounded.addTarget(treasury);
+        bounded.setSelectorAllowed(treasury, bytes4(0), true);
 
         Pattern1_PlannerExecutor.Intent memory toAttacker = _intent(
             attacker,
@@ -167,6 +168,7 @@ contract AttackComparisonTest is Test {
         );
         vm.deal(address(bounded), 3 ether);
         bounded.addTarget(treasury);
+        bounded.setSelectorAllowed(treasury, bytes4(0), true);
 
         for (uint256 day = 0; day < 3; day++) {
             Pattern1_PlannerExecutor.Intent memory daily = _intent(

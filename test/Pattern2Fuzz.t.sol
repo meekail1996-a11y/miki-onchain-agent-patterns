@@ -29,6 +29,7 @@ contract Pattern2FuzzTest is Test {
 
         // The test contract is the deployer, so it is the admin.
         bounded.addTarget(address(receiver));
+        bounded.setSelectorAllowed(address(receiver), bytes4(0), true);
 
         vm.deal(address(bounded), 1_000 ether);
     }
@@ -213,6 +214,7 @@ contract Pattern2FuzzTest is Test {
             cap
         );
         fresh.addTarget(address(receiver));
+        fresh.setSelectorAllowed(address(receiver), bytes4(0), true);
         vm.deal(address(fresh), type(uint128).max);
 
         Pattern1_PlannerExecutor.Intent memory intent = _intent(value, 0);

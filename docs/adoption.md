@@ -29,10 +29,22 @@ git submodule update --init --recursive
 git rev-parse HEAD     # the exact state you tested
 forge --version        # the compiler toolchain behind it
 forge test
-python -m pip install -r requirements.txt
+python3 -m venv .venv
+source .venv/bin/activate  # Linux/macOS
+python -m pip install -r requirements.txt -r agent/requirements.txt
 python -m unittest discover -s tests -v
 bash scripts/verify_all.sh          # all four CI checks, including the docs guard
 ```
+
+On Windows PowerShell, create and activate the environment with:
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r agent/requirements.txt
+```
+
+If script execution is blocked, call `.\.venv\Scripts\python.exe` directly instead of activating.
 
 Record the commit and the Forge version with the run. A report that arrives three weeks
 later is only reusable if it says which state it describes.

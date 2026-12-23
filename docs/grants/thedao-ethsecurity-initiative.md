@@ -1,10 +1,14 @@
-﻿# Grant draft â€” TheDAO Security Fund, ETHSecurity Initiatives
+# Grant draft — TheDAO Security Fund, ETHSecurity Initiatives
 
 Working draft for https://initiatives.thedao.fund/submit.
 
-The public baseline is commit `5b3e11b` on `main`, including the ERC-2612 permit security coverage and 118 Foundry tests across 10 suites. The current local working tree on `base-sepolia-agent-demo` has 125 Solidity tests and 283 Python tests. These local additions have not yet been pushed to `main` or confirmed by CI. The latest local verification results are recorded in the README.
+> **Stale draft — do not submit without a full rewrite.** Release/test figures below
+> were updated to v0.2.1 for accuracy, but the milestones, budget, eligibility and
+> submission text have not been revalidated and are not submission-ready.
 
-The project deliberately separates **what already exists** from **what the grant would fund**. The requested funding is for independent review, systematic mutation testing, further ERC-20 exposure controls, and administrative key-rotation hardening â€” not for work already completed.
+The current public release is v0.2.1, with 125 Solidity tests in 11 suites and 283 Python tests (historical, v0.2.1). See the README for verification results.
+
+The project deliberately separates **what already exists** from **what the grant would fund**. The requested funding is for independent review, systematic mutation testing, further ERC-20 exposure controls, and administrative key-rotation hardening — not for work already completed.
 
 **Ask:** $15,000, subject to confirmation of reviewer availability, scope, and the fund's eligibility requirements.
 
@@ -14,11 +18,11 @@ Hardening an executable security reference for AI-agent smart contracts
 
 ## One-line summary
 
-The reference is public and tested at `v0.1.8`, and a metered ERC-20 transfer path is
-implemented in the local working tree; this grant funds the three gaps the repository
-documents about itself â€” an independent review, a mutation-testing campaign, and key
-rotation â€” plus the second version of that ERC-20 work: allowance exposure, controlled
-router support, the migration and revocation tooling, and an independent review of v1.
+The reference is public at `v0.2.1`, and a metered ERC-20 transfer path is
+merged on `main`; this grant funds the three gaps the repository
+documents about itself — an independent review, a mutation-testing campaign, and key
+rotation — plus the second version of that ERC-20 work: allowance exposure, controlled
+router support, the migration and revocation tooling, and an independent review of v2.
 The point is that the evidence behind the reference stops depending on one author's
 judgement.
 
@@ -28,25 +32,23 @@ Audits & Analysis (secondary: Fuzzing & Testing)
 
 ## What already exists
 
-Shipped, tagged, and reproducible from a fresh clone, except where a row says otherwise.
-Nothing in this section is proposed work, and a row labelled local is evidence of what the
-author can build, not a shipped capability.
+Shipped, tagged, and reproducible from a fresh clone. Nothing in this section is proposed work.
 
 | Component | State |
 |---|---|
-| Three reference contracts (planner/executor, bounded autonomy, multi-agent arbitration) | Merged, `v0.1.8` |
-| Solidity suite | Public `main` baseline: 118 tests in 10 suites. Current local working tree: 125 tests in 11 suites, including demo-token coverage; local additions are not yet merged or CI-confirmed |
-| Metered ERC-20 transfer path (M3 v1) | Merged to `main`; 23 of the suite's tests cover it |
-| Sequence-level invariants | 5 invariants, 256 runs, 128,000 handler calls; all five invariant properties pass locally |
-| Python EIP-712 signer and digest-parity tests | 7 tests, green in CI |
+| Three reference contracts (planner/executor, bounded autonomy, multi-agent arbitration) | Merged, `v0.2.1` |
+| Solidity suite | 125 tests in 11 suites at v0.2.1 (historical, v0.2.1), including demo-token coverage |
+| Metered ERC-20 transfer path (M3 v1) | Included in `v0.2.1`; 24 tests in `test/TokenControls.t.sol` cover it |
+| Sequence-level invariants | 5 invariants, 256 runs, 128,000 handler calls in the recorded run |
+| Python EIP-712 signer and digest-parity tests | 7 tests in `tests/test_sign_intent.py` |
 | Mutation checks | 5 targeted mutations recorded (14, 6, 8, 1 and 2 failing tests), plus 2 on the invariants; measured locally, not in CI |
 | Static analysis | Slither findings with an explicit disposition for each, including the unfixed ones |
 | Architecture, threat model, limitations | [`docs/architecture.md`](../architecture.md), [`docs/security.md`](../security.md), [`docs/patterns.md`](../patterns.md) |
-| CI | 4 jobs on every push: Solidity, Python, release harness, documentation guard |
+| CI | 4 jobs on pushes to `main` and on pull requests: Solidity, Python, release harness, documentation guard |
 | Documentation guard | Rejects a test count or a test name in the docs that the suite does not have |
 
-One test runs the same threat â€” the planner key is stolen, the attacker holds every
-signature, the contract holds 5 ETH â€” against all three patterns and records the outcome as
+One test runs the same threat — the planner key is stolen, the attacker holds every
+signature, the contract holds 5 ETH — against all three patterns and records the outcome as
 an assertion: instant loss, loss bounded to one cap per day, or no execution without a
 quorum.
 
@@ -66,7 +68,7 @@ and priced for teams that already have one.
 
 Every item below is a gap the repository names about itself. None of it is built.
 
-### M1 â€” Independent review of the three contracts ($6,000, 40%)
+### M1 — Independent review of the three contracts ($6,000, 40%)
 
 This is the item that matters most, because today every claim in the repository is
 self-assessed. No amount of additional self-testing removes that.
@@ -74,7 +76,7 @@ self-assessed. No amount of additional self-testing removes that.
 **In scope, stated so the number is defensible.** `contracts/Pattern1_PlannerExecutor.sol`,
 `contracts/Pattern2_BoundedAutonomy.sol` and `contracts/Pattern3_MultiAgentArbitration.sol`,
 read at the commit the milestone starts from, with `test/SecurityReview.t.sol` supplied to
-the reviewer as the map of what is already asserted â€” the reviewer's job is to find what
+the reviewer as the map of what is already asserted — the reviewer's job is to find what
 those tests miss, not to re-derive them. The review includes the existing ERC-20 v1 metering
 implementation and the current ERC-2612 Permit test coverage. The reviewer reads against
 the controls the repository claims (domain-separated signatures, nonce rules, allowlist,
@@ -92,10 +94,10 @@ reason stated. A finding closed as "won't fix" without that sentence is an undel
 finding, and the milestone stays open. The report is published in the repository with the
 reviewer's name attached.
 
-If quotes for this exact scope come back higher, the milestone is re-scoped â€” fewer
-contracts, or a narrower question â€” rather than padded to match a quote.
+If quotes for this exact scope come back higher, the milestone is re-scoped — fewer
+contracts, or a narrower question — rather than padded to match a quote.
 
-### M2 â€” Mutation-testing campaign ($3,000, 20%)
+### M2 — Mutation-testing campaign ($3,000, 20%)
 
 The README records five targeted contract-level mutations, plus two
 invariant-focused mutations. These are explicitly described as targeted
@@ -107,8 +109,8 @@ outcomes.
 guard, invert a boolean condition, move an inequality boundary (`>` to `>=` and back), drop
 a state update, reorder two checks whose ordering is documented (the pause-before-allowlist
 order is the known case), and remove an event emission. For each mutant, apply a single-line edit to a scratch copy, run the full suite
-(including all five invariant properties), and record whether it was killed â€” by which
-tests and invariant â€” or survived.
+(including all five invariant properties), and record whether it was killed — by which
+tests and invariant — or survived.
 
 **Deliverable.** The script that applies and reverts each mutant, and a report table with
 one row per mutant. Every survivor resolves one of two ways: a new test that kills it, or a
@@ -120,7 +122,7 @@ unexplained do not count as delivered.
 mutation score. A percentage over a chosen mutant list measures the list as much as the
 suite, so the report gives the table, not a headline number.
 
-### M3 â€” ERC-20 exposure: v2, migration tooling and review of v2 ($4,000, 27%)
+### M3 — ERC-20 exposure: v2, migration tooling and review of v2 ($4,000, 27%)
 
 The repository shipped with a documented gap: `dailySpent` tracks native value only, so a
 token movement through an allowlisted target bypassed the native cap. **Version 1 of the
@@ -161,7 +163,7 @@ second invisible, and leaves the ledger design to v2 rather than implying it is 
 
 **Deliverable.** A second version of the metered path with an allowance-exposure ledger and
 a documented, tested answer for router-mediated transfers; a migration tool that enumerates
-and revokes outstanding allowances; adversarial tests in the same style as v1's 23,
+and revokes outstanding allowances; adversarial tests in the same style as v1's 24,
 including the two cases that record the current hole
 (`test_PreExistingAllowanceIsPulledWithoutAnyExecution` and
 `test_IndirectPullDuringExecutionIsNotCharged`); and an independent review of the
@@ -171,10 +173,10 @@ build is written into Future Work rather than implied.
 
 **Why the milestone survived the gap partly closing.** v1 shows the shape of the solution and
 its ceiling. v2 is the part that needs the ledger design, the tooling and a second pair of
-eyes â€” which is what a single author cannot produce alone. The $4,000 buys that, not a path
+eyes — which is what a single author cannot produce alone. The $4,000 buys that, not a path
 that already exists.
 
-### M4 â€” Key rotation and administrative hardening ($2,000, 13%)
+### M4 — Key rotation and administrative hardening ($2,000, 13%)
 
 Rotation is not one problem here, and the milestone is scoped by which key it is:
 
@@ -189,27 +191,27 @@ milestone does not re-open that, except where rotation changes its interaction w
 `agentEpoch` and quorum.
 
 **Required tests for whichever paths ship as code:** an intent signed by the previous
-`agentSigner` does not execute after rotation; a queued future nonce â€” behaviour currently
-pinned by `test_QueuedFutureNonceExecutesAfterEarlierIntent` â€” has its post-rotation
+`agentSigner` does not execute after rotation; a queued future nonce — behaviour currently
+pinned by `test_QueuedFutureNonceExecutesAfterEarlierIntent` — has its post-rotation
 treatment decided explicitly and tested rather than left to fall out of the implementation;
 rotation while paused does not strand the contract; and the event trail identifies who
 rotated, to what, and on whose authority.
 
 **Arbiter path:** if rotation is delivered as a procedure rather than code, the design
-document must argue why â€” the pending-proposal and reserved-nonce rules (`test_SquattedNonceStallsPipelineUntilArbiterRejects`) are the reason this is not free â€” and the procedure
+document must argue why — the pending-proposal and reserved-nonce rules (`test_SquattedNonceStallsPipelineUntilArbiterRejects`) are the reason this is not free — and the procedure
 must state the order: pause, rotate, confirm, resume, plus what each step guarantees if it
 fails halfway.
 
 **Deliverable:** the design document with that ordering, the implementation for at least
 `agentSigner` and `admin`, and the tests above. If the honest conclusion is that some key
 should be rotated by redeploying and migrating instead, the deliverable is the documented
-procedure and the argument for it â€” the same standard the Risks section already sets.
+procedure and the argument for it — the same standard the Risks section already sets.
 
 ## Future Work
 
 Recorded here so that a proposal is never mistaken for a shipped capability.
 
-- **Branch 2 â€” allowance exposure ledger.** Charge an Intent for the lifetime exposure an
+- **Branch 2 — allowance exposure ledger.** Charge an Intent for the lifetime exposure an
   allowance represents, instead of for the transfer that happens inside the call. It is the
   only design that can see a pull, and it is what M3 v2 evaluates. It is not implemented
   today.
@@ -240,14 +242,20 @@ today, and a rotation design that trades away `immutable`'s simplicity.
 
 ## Evidence a reviewer can rerun
 
-The following commands were run against the current local working tree
-on `base-sepolia-agent-demo`. They require no private keys or deployment.
-These results include local changes that have not yet been pushed to `main`.
+Run these commands against the `v0.2.1` tag (historical release). They require
+no private keys or deployment. Expected on that tag: 125 Solidity tests in 11 suites (historical, v0.2.1)
+and 283 Python tests (historical, v0.2.1).
 
 ```bash
+git checkout v0.2.1
 git submodule update --init --recursive
-forge test                                   # 125 Solidity tests, 11 suites
-python -m unittest discover -s tests -v      # 283 Python tests
+forge test                                   # 125 Solidity tests, 11 suites (historical, v0.2.1)
+python -m unittest discover -s tests -v      # 283 Python tests (historical, v0.2.1)
+```
+
+The current working tree (unreleased, not the v0.2.1 tag) has 241 Solidity
+tests in 15 suites and 306 Python tests; do not attribute those counts to
+v0.2.1.
 
 The repository's documentation guard is part of CI: a README that quotes a stale test count,
 or a document that names a test the suite does not have, fails the build. That guard was
@@ -269,12 +277,12 @@ added after the README was found quoting a figure from before the invariant suit
 TODO: full name, location, and jurisdiction eligibility. A solo applicant is acceptable for
 this size of ask; the point below is what has been shipped.
 
-- GitHub: [@beshavard_eth](https://github.com/meekail1996-a11y) â€” owner and sole author of
-  this repository: three pattern contracts and the demo token, 118 Foundry tests in the
-public `main` baseline (123 in the current local working tree), the Python signer, both CI workflows,
+- GitHub: [@meekail1996-a11y](https://github.com/meekail1996-a11y) — owner and sole author of
+  this repository: three pattern contracts and the demo token, 125 Foundry tests in 11 suites (historical, v0.2.1)
+  and 283 Python tests at v0.2.1 (historical, v0.2.1), the Python signer, both CI workflows,
   and the documentation set.
 - Twelve years running a school. Relevant as evidence of long-horizon delivery and
-  documentation discipline, **not** as security experience â€” remove this line if you would
+  documentation discipline, **not** as security experience — remove this line if you would
   rather not include personal background at all.
 
 TODO: wallet address (only on the official form, never in this repository).
@@ -283,10 +291,10 @@ TODO: wallet address (only on the official form, never in this repository).
 
 | Item | Amount | Share |
 |---|---|---|
-| M1 â€” Independent review of the three contracts | $6,000 | 40% |
-| M2 â€” Mutation-testing campaign and report | $3,000 | 20% |
-| M3 â€” ERC-20 exposure v2, migration tooling and review of v1 | $4,000 | 27% |
-| M4 â€” Rotation design and admin hardening | $2,000 | 13% |
+| M1 — Independent review of the three contracts | $6,000 | 40% |
+| M2 — Mutation-testing campaign and report | $3,000 | 20% |
+| M3 — ERC-20 exposure v2, migration tooling and review of v2 | $4,000 | 27% |
+| M4 — Rotation design and admin hardening | $2,000 | 13% |
 | **Total** | **$15,000** | |
 
 Payment in ETH to a wallet the applicant controls. The tranche is released after review of
@@ -319,9 +327,9 @@ green on new compiler versions, which the existing CI already does.
 - [ ] Confirm eligibility for the applicant's jurisdiction and the fund's terms; several
       Ethereum-ecosystem programs exclude sanctioned jurisdictions and require KYC on the
       recipient. Ask info@thedao.fund before spending time on the form.
-- [ ] Point the application at the `v0.1.9` tag, not `main`: tags do not move, and the
-      release on that tag carries the `CHANGELOG` section. `v0.1.8` describes the suite
-      before the metered path and must not be quoted for the current counts.
+- [ ] Point the application at the `v0.2.1` tag, not `main`: tags do not move. Note
+      the v0.2.0/v0.2.1 `CHANGELOG` sections were added after that tag and are not
+      contained in it.
 - [ ] Pledge the minimum needed for TheDAO's vote; the platform shows that threshold per
       initiative.
 - [ ] Decide whether a second application (Ethereum Foundation ESP, tooling and education)

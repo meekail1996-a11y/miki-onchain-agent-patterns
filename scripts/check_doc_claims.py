@@ -165,8 +165,16 @@ def claim_failures(
         if name not in known:
             failures.append(f"{doc}: mentions {name}, which no test defines")
 
+    # Lines explicitly marked "(historical, vX.Y.Z)" state a released tag's
+    # counts, not the current suite's; they are exempt from count checks.
+    # The marker must be on the same line as the claim.
+    current_text = "\n".join(
+        line for line in text.splitlines()
+        if not re.search(r"\(historical, v\d+\.\d+\.\d+\)", line)
+    )
+
     for pattern in COUNT_CLAIMS:
-        for raw in pattern.findall(text):
+        for raw in pattern.findall(current_text):
             claimed = int(raw)
             if claimed != total:
                 failures.append(
@@ -175,7 +183,7 @@ def claim_failures(
                 )
 
     for pattern in SUITE_CLAIMS:
-        for raw in pattern.findall(text):
+        for raw in pattern.findall(current_text):
             claimed = int(raw)
             if claimed != suite_count:
                 failures.append(
@@ -184,7 +192,7 @@ def claim_failures(
                 )
 
     for pattern in PYTHON_COUNT_CLAIMS:
-        for raw in pattern.findall(text):
+        for raw in pattern.findall(current_text):
             claimed = int(raw)
             if claimed != python_total:
                 failures.append(
@@ -232,6 +240,8 @@ def self_test() -> int:
         ("existing test name", "asserted in test_RealOne", 0),
         ("invented test name", "asserted in test_DoesNotExist", 1),
         ("invented invariant name", "asserted in invariant_DoesNotExist", 1),
+        ("historical tag count", "50 Solidity tests (historical, v0.1.0)", 0),
+        ("historical marker on other line", "(historical, v0.1.0)\n50 Solidity tests", 1),
     ]
 
     problems = 0

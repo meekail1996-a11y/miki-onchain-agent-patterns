@@ -15,7 +15,8 @@ in this package, no signature call, and no flag that sends anything.
 ## What one cycle does
 
 1. Load `agent/config/agent.json` and refuse anything except `dry_run: true`.
-2. Connect to the RPC endpoint from `BASE_SEPOLIA_RPC_URL`, then verify the chain id
+2. Connect to `BASE_SEPOLIA_RPC_URL` if set, otherwise the config file's
+   `network.rpc_url` (shipped as the public Base Sepolia endpoint), then verify the chain id
    is Base Sepolia (`84532`).
 3. Check that both the executor and the token address hold contract code.
 4. Verify contract identity at the same snapshot block: the executor's and the
@@ -59,8 +60,9 @@ the Python launcher instead: `py -3 -m venv .venv`, then use the same
 `agent/requirements.txt` pins `web3`. Run these commands from the repository root,
 because the package is imported as `agent.main`.
 
-Provide an RPC endpoint through the environment — never in a committed file, because
-hosted endpoints embed an API key:
+Provide a hosted RPC endpoint through the environment — never commit an endpoint
+that embeds an API key. The shipped config contains only the public Base Sepolia
+endpoint:
 
 ```bash
 export BASE_SEPOLIA_RPC_URL="https://your-base-sepolia-endpoint"
@@ -72,9 +74,9 @@ On Windows PowerShell:
 $env:BASE_SEPOLIA_RPC_URL = "https://your-base-sepolia-endpoint"
 ```
 
-`BASE_SEPOLIA_RPC_URL` takes precedence over `network.rpc_url` in the config file. If
-neither is set the run stops with an error naming the variable to set; it does not
-fall back to a public endpoint.
+`BASE_SEPOLIA_RPC_URL` takes precedence over `network.rpc_url` in the config file.
+The shipped config sets the public Base Sepolia endpoint; if both are empty the run
+stops with an error naming the variable to set.
 
 ## Configure real addresses
 
@@ -87,7 +89,7 @@ values with values you have independently verified:
 ```json
 {
   "network": {
-    "rpc_url": "",
+    "rpc_url": "https://sepolia.base.org",
     "expected_chain_id": 84532
   },
   "contracts": {
@@ -127,8 +129,8 @@ the Sepolia transaction hash as the evidence. This has not been run yet: the
 agent is read-only and no funded test key is configured.
 
 `transfer_amount` is in the token's base units, so `"1000000"` is 1.0 for a 6-decimal
-token. The repository does not ship deployed addresses; use ones you deployed or can
-verify on a block explorer.
+token. The shipped addresses are the public Base Sepolia demo deployment; verify them on
+a block explorer, or replace them with a deployment you control.
 
 ## Contract identity
 
@@ -189,14 +191,16 @@ python -m agent.main --loop                # repeat every interval_seconds
 python -m agent.main --config other.json --db other.db --reports other/reports
 ```
 
-A successful cycle prints the decision and exits `0`:
+A successful cycle prints the decision and exits `0`. Illustrative output for the
+shipped demo values (10,000,000 base-unit daily cap, 0 spent, 1,000,000 proposed;
+the report filename is generated from the run time):
 
 ```json
 {
   "approved": true,
   "reasons": [],
-  "remaining_before": 1000000,
-  "remaining_after": 0,
+  "remaining_before": 10000000,
+  "remaining_after": 9000000,
   "report": "agent/reports/report_20260101_000000_000000.json"
 }
 ```
@@ -207,6 +211,31 @@ it is usually transient: wait a few seconds and run the same command once more
 before changing configuration. A rejected transfer is not an error: it is recorded as a normal outcome
 with `approved: false` and a list of reasons.
 
+## Proposal CLI (one question, one JSON answer)
+
+`agent/cli.py` answers "would the executor's policy allow this transfer?"
+without the journal/report cycle. It reads the same config, performs the same
+snapshot-consistent, identity-verified read-only checks, and prints one JSON
+decision with the exact rejection reasons. It never signs or sends.
+
+```bash
+python -m agent.cli --amount 1        # 1 OAGD to the configured recipient
+python -m agent.cli --amount 11 --to 0x307D0379045B055e0b1Fe58AFebeE6070559fa0F
+python -m agent.cli --amount-base-units 1000000
+python -m agent.cli --amount 1 --offline   # labelled mock, no network read
+```
+
+`--amount` is in whole-token units converted with `--decimals` (default 6,
+the OAGD demo token); excess precision is refused, never rounded. `--to`
+defaults to `agent.recipient_address`. The token (the Intent target) always
+comes from `contracts.token_address`, because identity is pinned for it.
+`--offline` evaluates against a clearly labelled mock of the documented demo
+state (10 OAGD daily cap, 0 spent, 100 OAGD balance) and is never selected
+automatically when a connection fails. Exit codes: `0` allowed, `2` rejected
+by policy (the JSON carries the exact reasons, e.g.
+`Daily token spending cap exceeded` for 11 OAGD against a 10 OAGD cap), `1`
+validation/configuration/identity/connection error (JSON error on stderr).
+
 ## What the report contains
 
 | Field | Meaning |
@@ -214,10 +243,12 @@ with `approved: false` and a list of reasons.
 | `mode` | always `"DRY_RUN"` |
 | `transaction_sent` | always `false` |
 | `signature_created` | always `false` |
-| `network` | chain id, block number, block timestamp, `current_day` |
+| `network` | chain id, block number, block hash, block timestamp, `current_day` |
 | `policy` | every value read from the executor, as returned by the chain |
 | `proposal` | token, recipient, amount, `value_wei: "0"`, selector-correct calldata, executor token balance |
-| `evaluation` | `approved`, `daily_cap`, `effective_spent`, `remaining_before`, `remaining_after`, `reasons` |
+| `evaluation` | `approved`, `amount`, `executor_balance`, `balance_sufficient`, `balance_shortfall`, `daily_cap`, `effective_spent`, `remaining_before`, `remaining_after`, `reasons` |
+| `proposal.attribution` | ERC-8021 Builder Code suffix reported separately; never signed or sent by this agent |
+| `market_context` | informational CoinMarketCap status/quotes, `disabled` without `CMC_API_KEY`; never passed to policy evaluation |
 
 The calldata is built only so the report shows what a signed Intent would have
 carried in the next phase. Building a hex string is not signing.
@@ -236,6 +267,7 @@ price is assigned to OAGD.
 `PolicyEngine` collects every reason a transfer would be refused instead of stopping
 at the first one:
 
+- `Insufficient token balance: <available> available, <requested> requested (base units)`
 - `Executor is paused`
 - `Token is not an allowed target`
 - `Token is not registered for metering`

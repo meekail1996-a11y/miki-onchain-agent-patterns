@@ -8,6 +8,19 @@ While the project is at `0.x`, breaking changes may land in minor versions.
 
 ## [Unreleased]
 
+### Fixed
+
+- Documentation accuracy corrections (release hygiene). The `v0.2.0` and
+  `v0.2.1` sections below were added retroactively after the `v0.2.1` tag was
+  published; the tagged tree itself still lists those changes under
+  `Unreleased`. No contract, code, test or configuration change.
+
+## [v0.2.1] - 2026-12-22
+
+Documentation-only patch: quickstart, Windows PowerShell, demo output and RPC-retry guidance. No contract, code, test or configuration change from v0.2.0.
+
+## [v0.2.0] - 2026-12-22
+
 ### Added
 
 - ERC-8021 Builder Code attribution for demo/agent transactions
@@ -46,7 +59,7 @@ While the project is at `0.x`, breaking changes may land in minor versions.
   `"1_000"`, `"+1000"`, `"0x10"`, surrounding whitespace and non-ASCII digits that
   `int()` would otherwise take.
 - `agent/agent/config.py`: the demo's chain-id guard is now always populated. A missing or
-  `null` `network.expected_chain_id` falls back to Base Sepolia (84532), while every other
+  `null` `network.expected_chain_id` is rejected; there is no default network. Every
   invalid value — a blank string included — is rejected with a `ValueError`, instead of
   `None` reaching `ChainReader` and silently switching the network check off.
   `agent.interval_seconds` is
@@ -174,7 +187,7 @@ of guessing, and social assets that follow the new count. No contract behaviour 
   invariant suite made it 82. Both are re-rendered from their sources, so the published
   image matches the suite the README quotes.
 
-## [v0.1.7] - 2026-11-16
+## v0.1.7 - 2026-11-16 (not tagged)
 
 Contributor guide, social assets for the stolen-key post, and a documentation guard that now
 covers the grant material as well as the README.
@@ -393,10 +406,11 @@ First tagged, presentable version of the reference implementation.
 
 - Not independently audited and **not production-ready**. See `docs/security.md`.
 
-[Unreleased]: https://github.com/meekail1996-a11y/miki-onchain-agent-patterns/compare/v0.1.9...HEAD
+[Unreleased]: https://github.com/meekail1996-a11y/miki-onchain-agent-patterns/compare/v0.2.1...HEAD
+[v0.2.1]: https://github.com/meekail1996-a11y/miki-onchain-agent-patterns/compare/v0.2.0...v0.2.1
+[v0.2.0]: https://github.com/meekail1996-a11y/miki-onchain-agent-patterns/compare/v0.1.9...v0.2.0
 [v0.1.9]: https://github.com/meekail1996-a11y/miki-onchain-agent-patterns/compare/v0.1.8...v0.1.9
 [v0.1.8]: https://github.com/meekail1996-a11y/miki-onchain-agent-patterns/compare/v0.1.6...v0.1.8
-[v0.1.7]: https://github.com/meekail1996-a11y/miki-onchain-agent-patterns/compare/v0.1.6...v0.1.7
 [v0.1.6]: https://github.com/meekail1996-a11y/miki-onchain-agent-patterns/compare/v0.1.5...v0.1.6
 [v0.1.5]: https://github.com/meekail1996-a11y/miki-onchain-agent-patterns/compare/v0.1.4...v0.1.5
 [v0.1.4]: https://github.com/meekail1996-a11y/miki-onchain-agent-patterns/compare/v0.1.3...v0.1.4

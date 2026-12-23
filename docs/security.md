@@ -200,6 +200,10 @@ and cannot revoke them. Revoking an allowance that existed before the policy was
 a migration prerequisite on the token itself — an operational step, not something the
 contract checks or promises. Nothing here protects a holder's other ERC-20 balances, and
 nothing here is a general support claim for ERC-20 assets or for allowances.
+`docs/erc20-execution-paths.md` maps each of these paths — `permit`,
+`setApprovalForAll`, `safeTransferFrom`, WETH unwrap, ERC-4626 deposit/withdraw,
+ERC-777 `send`, intermediary pulls, and pre-existing allowances — to its current
+behavior and accounting coverage.
 
 ## Pattern 3 — Multi-Agent Coordination and Arbitration
 
@@ -300,9 +304,9 @@ Slither 0.11.6 was run against the three contracts (forge 1.9.0, solc 0.8.38 as 
 
 ### Test Coverage
 
-`forge coverage` over the current 123-test Solidity suite reports **100% of lines** (194/194), 97.67% of statements (210/215), 89.47% of branches (51/57) and 100% of functions (32/32) across the four contracts, measured with `forge coverage --root . --report summary --no-match-coverage "(test|script)/"` on solc 0.8.38. Every line of every contract is executed by at least one test.
+Historical `forge coverage` (commit not recorded in this document; not a fresh current-main measurement) over the then-current 123-test Solidity suite reported **100% of lines** (194/194), 97.67% of statements (210/215), 89.47% of branches (51/57) and 100% of functions (32/32) across the four contracts, measured with `forge coverage --root . --report summary --no-match-coverage "(test|script)/"` on solc 0.8.38. At that historical measurement, every line of every contract was executed by at least one test.
 
-The remaining gaps are one branch in `Pattern2_BoundedAutonomy` (96.43% of branches) and five statements plus five branches in `Pattern3_MultiAgentArbitration` (92.96% of statements, 79.17% of branches). `Pattern1_PlannerExecutor` and `DemoToken` are fully covered on every applicable metric. An uncovered branch is not automatically a defect — some may be defensive paths or otherwise require closer review — but a reviewer should inspect those paths rather than assume they are exercised. Coverage is a coverage metric, not a security guarantee.
+At that historical measurement, the remaining gaps were one branch in `Pattern2_BoundedAutonomy` (96.43% of branches) and five statements plus five branches in `Pattern3_MultiAgentArbitration` (92.96% of statements, 79.17% of branches). `Pattern1_PlannerExecutor` and `DemoToken` were fully covered on every applicable metric in that run. An uncovered branch is not automatically a defect — some may be defensive paths or otherwise require closer review — but a reviewer should inspect those paths rather than assume they are exercised. Coverage is a coverage metric, not a security guarantee and not an audit.
 
 ## Key Lifecycle
 

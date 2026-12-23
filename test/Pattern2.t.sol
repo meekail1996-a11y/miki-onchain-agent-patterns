@@ -22,6 +22,8 @@ contract Pattern2Test is Test {
         attacker = new ReentrancyAttacker(address(bounded));
 
         bounded.addTarget(address(attacker));
+        // Selector policy: empty-calldata native calls need the bytes4(0) grant.
+        bounded.setSelectorAllowed(address(attacker), bytes4(0), true);
     }
 
     function _signIntent(
@@ -368,6 +370,7 @@ contract Pattern2Test is Test {
         RevertingTarget failingTarget = new RevertingTarget();
 
         bounded.addTarget(address(failingTarget));
+        bounded.setSelectorAllowed(address(failingTarget), bytes4(0), true);
 
         vm.deal(address(bounded), 1 ether);
 

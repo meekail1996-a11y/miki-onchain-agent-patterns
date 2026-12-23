@@ -17,7 +17,9 @@ not add claims of guarantee to the README, the CHANGELOG, or a grant application
 | Path | Contents |
 |---|---|
 | `contracts/Pattern1_PlannerExecutor.sol` | EIP-712 Intent execution, nonce, deadline |
-| `contracts/Pattern2_BoundedAutonomy.sol` | Pattern 1 plus target allowlist, daily cap, emergency stop |
+| `contracts/Pattern2_BoundedAutonomy.sol` | Pattern 1 plus target allowlist, native and metered-token daily caps, emergency stop |
+| `contracts/DemoToken.sol` | Base Sepolia demo ERC-20 |
+| `agent/` | Read-only dry-run demo agent; never signs or sends |
 | `contracts/Pattern3_MultiAgentArbitration.sol` | Pattern 2's base plus proposals, agent votes, arbiter |
 | `test/` | Foundry suites; `SecurityReview.t.sol` holds the adversarial cases |
 | `scripts/` | Python signer and the release-workflow harness |
@@ -76,8 +78,9 @@ that touches every line.
   ordering is deliberate and documented; a test asserts each half.
 - Nonce rules: the nonce must equal the executor's current nonce, and Pattern 3 reserves a
   proposed nonce until the proposal is executed or rejected.
-- `dailySpent` tracks native value only. ERC-20 transfers bypass the cap, and that is
-  documented as a limitation rather than hidden.
+- `dailySpent` tracks native value. Registered metered tokens have separate daily
+  caps for direct standard `transfer`; other ERC-20 movement bypasses those caps and
+  is documented as a limitation rather than hidden.
 - The daily cap resets on UTC calendar-day boundaries, so a transaction on either side of
   midnight can move two caps within seconds. Documented, not a bug.
 

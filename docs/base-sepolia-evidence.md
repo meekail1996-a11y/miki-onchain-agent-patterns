@@ -1,9 +1,11 @@
 # Base Sepolia Deployment and Agent Evidence
 
-Date: 2026-12-05
+Date: 2026-12-22
 Project: On-chain Agent Guard
-Repository branch: base-sepolia-agent-demo
-Evidence commit: c064453
+Repository branch: main
+Release tag: v0.2.1 (commit `060290d2081db36f93d6ca12a3468b95a7dc23a2`)
+Baseline document merged to main at: de2a313683fbc51cf4c3752c2b4bdd3de8c4c4b8
+(this working revision corrects that baseline and is not yet merged)
 
 ## 1. Network
 
@@ -223,7 +225,10 @@ This run provides additional evidence of a successful live-testnet policy evalua
 
 Release state at verification time:
 
-- `main` and tag `v0.2.1`: commit `060290d2081db36f93d6ca12a3468b95a7dc23a2`
+- tag `v0.2.1`: commit `060290d2081db36f93d6ca12a3468b95a7dc23a2`; an earlier
+  version of this evidence document was subsequently merged to `main` at
+  `de2a313683fbc51cf4c3752c2b4bdd3de8c4c4b8` (the baseline this working
+  revision corrects; this revision itself is not yet merged)
   (https://github.com/meekail1996-a11y/miki-onchain-agent-patterns/releases/tag/v0.2.1)
 - Token Bucket PR #2 remains open, draft and unmerged; it is not part of v0.2.1.
 

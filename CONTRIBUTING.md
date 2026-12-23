@@ -13,7 +13,7 @@ non-negotiable rules and the release process) and [`docs/security.md`](docs/secu
 (what is already documented as a deliberate limitation).
 
 Several things that look like bugs are documented decisions: the lazy daily reset in
-Pattern 2, the native-only spending cap, the snapshot quorum in Pattern 3, and the
+Pattern 2, the native and metered-token spending caps, the snapshot quorum in Pattern 3, and the
 `immutable` privileged addresses. A change to any of them is welcome, but the pull request
 has to say why the trade-off is now different, and it has to update the documentation and
 the tests that pin it.
@@ -24,8 +24,20 @@ the tests that pin it.
 git clone https://github.com/meekail1996-a11y/miki-onchain-agent-patterns.git
 cd miki-onchain-agent-patterns
 git submodule update --init --recursive   # forge-std and OpenZeppelin
-python -m pip install -r requirements.txt # first run only
+python3 -m venv .venv
+source .venv/bin/activate  # Linux/macOS
+python -m pip install -r requirements.txt -r agent/requirements.txt # first run only
 ```
+
+On Windows PowerShell, create and activate the environment with:
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r agent/requirements.txt
+```
+
+If script execution is blocked, call `.\.venv\Scripts\python.exe` directly instead of activating.
 
 You need Foundry and Python 3.10 or newer. Nothing needs a private key or a deployment:
 the suites run against local test contracts only. On Windows, `forge` is often not on

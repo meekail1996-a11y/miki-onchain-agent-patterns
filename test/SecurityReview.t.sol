@@ -838,6 +838,7 @@ contract SecurityReviewTest is Test {
         bounded = new Pattern2_BoundedAutonomy(signer, cap);
         vm.deal(address(bounded), 20 ether);
         bounded.addTarget(target);
+        bounded.setSelectorAllowed(target, bytes4(0), true);
     }
 
     /// One second before the boundary still counts against the same day; the reset
@@ -1230,6 +1231,7 @@ contract SecurityReviewTest is Test {
         token.approve(address(router), amount);
 
         bounded.addTarget(address(router));
+        bounded.setSelectorAllowed(address(router), PullRouter.pull.selector, true);
 
         uint256 nonceBefore = bounded.nonce();
         uint256 spentBefore = bounded.dailySpent();
@@ -1268,7 +1270,7 @@ contract SecurityReviewTest is Test {
         assertTrue(bounded.paused(), "executor remains paused");
     }
 
-    /// The loss does not require the token to be the target: a target that pulls with
+    /// The loss does not require the token to be the target (once its selector is granted): a target that pulls with
     /// `transferFrom` moves the executor's balance inside the executed call. This is the path
     /// a balance reading would see, and the scenario has to exist as a test before that
     /// accounting can be claimed.
@@ -1281,6 +1283,9 @@ contract SecurityReviewTest is Test {
         vm.prank(address(bounded));
         token.approve(address(router), 1_000e18);
         bounded.addTarget(address(router));
+        // Selector policy: this pull only runs because the admin explicitly
+        // granted the router selector; nested transferFrom is not inspected.
+        bounded.setSelectorAllowed(address(router), PullRouter.pull.selector, true);
 
         Pattern1_PlannerExecutor.Intent memory pull = _intent(
             address(router),
@@ -1310,6 +1315,7 @@ contract SecurityReviewTest is Test {
         vm.prank(address(bounded));
         token.approve(address(rebate), 100e18);
         bounded.addTarget(address(rebate));
+        bounded.setSelectorAllowed(address(rebate), RebateRouter.run.selector, true);
 
         Pattern1_PlannerExecutor.Intent memory roundtrip = _intent(
             address(rebate),
@@ -1394,6 +1400,9 @@ contract SecurityReviewTest is Test {
         );
 
         bounded.addTarget(address(token));
+        // Mission 6.2: permit is hard-denied and cannot be granted, even by admin.
+        vm.expectRevert(Pattern2_BoundedAutonomy.SelectorHardDenied.selector);
+        bounded.setSelectorAllowed(address(token), IERC20Permit.permit.selector, true);
 
         bytes memory permitData = abi.encodeCall(
             IERC20Permit.permit,
@@ -1408,14 +1417,14 @@ contract SecurityReviewTest is Test {
             deadline
         );
 
-        vm.expectRevert(Pattern1_PlannerExecutor.CallFailed.selector);
+        vm.expectRevert(Pattern2_BoundedAutonomy.SelectorNotAllowed.selector);
         bounded.execute(intent, _sign(address(bounded), intent));
 
         assertEq(token.allowance(address(bounded), spender), 0);
     }
 
-    /// The permit selector is not blocked by Pattern2 and can execute for an EOA owner.
-    /// The resulting allowance belongs to that EOA, not to the executor's token balance.
+    /// Mission 6.2: permit is hard-denied; it cannot execute through the executor at all,
+    /// so no allowance (EOA or executor) can be created through this path.
     function test_PermitThroughExecutorOnlyAuthorizesEOBOwnedTokens() public {
         Pattern2_BoundedAutonomy bounded = new Pattern2_BoundedAutonomy(signer, 1 ether);
         PermitMockToken token = new PermitMockToken();
@@ -1428,6 +1437,8 @@ contract SecurityReviewTest is Test {
         token.mint(signer, amount);
         token.mint(address(bounded), executorBalance);
         bounded.addTarget(address(token));
+        vm.expectRevert(Pattern2_BoundedAutonomy.SelectorHardDenied.selector);
+        bounded.setSelectorAllowed(address(token), IERC20Permit.permit.selector, true);
 
         (uint8 v, bytes32 r, bytes32 s) = _permitSignature(
             token,
@@ -1451,16 +1462,13 @@ contract SecurityReviewTest is Test {
             deadline
         );
 
+        vm.expectRevert(Pattern2_BoundedAutonomy.SelectorNotAllowed.selector);
         bounded.execute(intent, _sign(address(bounded), intent));
 
-        assertEq(token.allowance(signer, spender), amount);
+        assertEq(token.allowance(signer, spender), 0);
         assertEq(token.allowance(address(bounded), spender), 0);
-
-        vm.prank(spender);
-        token.transferFrom(signer, spender, amount);
-
-        assertEq(token.balanceOf(spender), amount);
-        assertEq(token.balanceOf(signer), 0);
+        assertEq(token.balanceOf(spender), 0);
+        assertEq(token.balanceOf(signer), amount);
         assertEq(token.balanceOf(address(bounded)), executorBalance);
     }
 

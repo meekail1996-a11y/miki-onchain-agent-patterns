@@ -61,8 +61,8 @@ people's data.
 
 **In scope**
 
-- `contracts/*.sol` — the three reference implementations.
-- `scripts/sign_intent.py` and the Python test suite under `tests/`.
+- `contracts/*.sol` — the reference implementations, including DemoToken.
+- `agent/` (read-only demo), `scripts/sign_intent.py`, and the Python test suite under `tests/`.
 - The GitHub Actions workflows in `.github/workflows/`.
 
 **Out of scope**
@@ -73,7 +73,7 @@ people's data.
   acting as designed. Privileged-key risk is documented, not a vulnerability.
 - Behaviours that are already listed as known limitations in
   [`docs/security.md`](docs/security.md) — for example: the native spending cap
-  does not bound ERC-20 transfers; agents can squat a nonce; the arbiter has no
+  does not bound ERC-20 transfers outside the registered metered-token path; agents can squat a nonce; the arbiter has no
   enforced timeout.
 - Gas optimisations, style, and documentation wording.
 - Anything that only exists in a locally modified fork.
@@ -86,7 +86,8 @@ The full threat model, controls per pattern and known limitations live in
 
 - Anyone holding a valid signed Intent can submit it; the relayer is not bound.
 - Pattern 1 has no allowlist and no spending cap.
-- Pattern 2 caps native value only, and its administrative authority is
+- Pattern 2 caps native value and registered metered-token transfers; other ERC-20
+  movement is outside those caps. Its administrative authority is
   centralised with no multisig or timelock requirement.
 - Pattern 3 depends on the arbiter for liveness and membership; it is not
   decentralised consensus, and arbiter rotation is not implemented.

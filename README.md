@@ -408,7 +408,7 @@ The presence of test files does not, by itself, establish that tests have passed
 For the stable, citable release, clone the tagged version:
 
 ```bash
-git clone --branch v0.2.0 https://github.com/meekail1996-a11y/miki-onchain-agent-patterns.git
+git clone --branch v0.2.1 https://github.com/meekail1996-a11y/miki-onchain-agent-patterns.git
 cd miki-onchain-agent-patterns
 git submodule update --init --recursive
 ```
@@ -425,11 +425,11 @@ The submodule step above only needs to run once per clone:
 macOS / Linux:
 
 ```bash
-forge test                                   # 125 Solidity tests
+forge test                                   # 241 Solidity tests
 python3 -m venv .venv                        # first run only
 source .venv/bin/activate
 python -m pip install -r requirements.txt -r agent/requirements.txt   # first run only
-python -m unittest discover -s tests -v      # 283 Python tests
+python -m unittest discover -s tests -v      # 306 Python tests
 ```
 
 Windows PowerShell:
@@ -455,13 +455,13 @@ explicit `.\.venv\Scripts\python.exe` path does the same without activation.
 Expected tail of the Solidity run:
 
 ```text
-Ran 11 test suites: 125 tests passed, 0 failed, 0 skipped (125 total tests)
+Ran 15 test suites: 241 tests passed, 0 failed, 0 skipped (241 total tests)
 ```
 
 Expected tail of the Python run:
 
 ```text
-Ran 283 tests
+Ran 306 tests
 
 OK
 ```

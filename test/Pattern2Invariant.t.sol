@@ -238,6 +238,7 @@ contract Pattern2InvariantTest is Test {
         bounded = new Pattern2_BoundedAutonomy(signer, CAP);
         target = new InvariantTarget();
         bounded.addTarget(address(target));
+        bounded.setSelectorAllowed(address(target), bytes4(0), true);
         vm.deal(address(bounded), FUNDING);
 
         meteredToken = new MeteredTestToken();
