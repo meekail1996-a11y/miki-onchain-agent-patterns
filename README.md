@@ -101,6 +101,16 @@ Extends Pattern 1 with additional execution constraints.
 - A separate daily cap per registered token, applied to direct, standard ERC-20 `transfer`
   calls from the executor; `approve`, `increaseAllowance` and `transferFrom` are refused on
   that path.
+- Selector policy (**`main` only, unreleased, not in `v0.2.1`, not deployed
+  on the live demo**): default-deny. An allowlisted target alone no longer
+  authorizes a call; the exact `(target, selector)` pair must be granted by
+  the admin via `setSelectorAllowed`. The 30 hard-denied selectors listed in
+  `docs/security.md` cannot be granted, even by the admin. This is a breaking
+  change: existing deployments need a fresh deployment and explicit selector
+  grants. `transfer` is hard-denied for the generic path only: a direct
+  ERC-20 transfer instead takes the metered path above, only for a
+  registered token and charged against that token's daily cap; the
+  recipient is not separately allowlisted.
 - Emergency stop and resume controls.
 - Spending accounting before the external execution call.
 
@@ -117,7 +127,11 @@ A targeted adversarial test checks an attempt to bypass the daily cap through re
 - The native daily cap tracks `intent.value` only. A separate per-token cap bounds a direct `transfer` of a registered token by its declared amount; token movement outside that path — a pre-existing allowance, or a target that pulls with `transferFrom` — is bounded by neither cap.
 - Administration is centralized in a single `immutable` admin address; there is no transfer or renounce path, so losing the key permanently loses administrative control.
 - Multisig administration and timelocked changes are not implemented.
-- The allowlist restricts destination addresses but does not validate the safety of individual functions or calldata.
+- On `v0.2.1` and the deployed demo, the allowlist restricts destination
+  addresses but does not validate individual functions or calldata. On
+  `main`, the selector policy additionally restricts which function
+  selectors may be called on each target, but it still does not validate
+  call arguments.
 - The reentrancy test covers specific attack scenarios, not every possible vulnerability.
 
 ### Pattern 3 — Multi-Agent Arbitration
@@ -207,7 +221,7 @@ If these checks pass, spending is recorded before the external call and executio
 
 **What this adds:** Destination restrictions, daily native-currency spending limits, and emergency stop/resume controls.
 
-**Remaining risk:** The native cap tracks `intent.value`. A separate per-token cap bounds direct `transfer` calls for registered tokens by their declared amount. Neither cap covers token movement through pre-existing allowances or indirect `transferFrom` calls by approved targets. The allowlist also does not establish that every function or calldata sent to an approved target is safe.
+**Remaining risk:** The native cap tracks `intent.value`. A separate per-token cap bounds direct `transfer` calls for registered tokens by their declared amount. Neither cap covers token movement through pre-existing allowances or indirect `transferFrom` calls by approved targets. On `v0.2.1` and the deployed demo, the allowlist also does not establish that every function or calldata sent to an approved target is safe; on `main`, the selector policy restricts callable selectors per target but does not validate call arguments.
 
 ### Pattern 3 — Multi-Agent Arbitration
 
@@ -238,7 +252,7 @@ This scenario illustrates three distinct security boundaries:
 | Pattern | Main protection | Important limitation |
 |---|---|---|
 | Pattern 1 | Signed authorization and replay protection | No target allowlist or spending cap |
-| Pattern 2 | Allowlist, daily native-currency cap, and per-token cap for direct transfers | Centralized admin; pre-existing allowances and indirect `transferFrom` calls are outside the token cap |
+| Pattern 2 | Allowlist, daily native-currency cap, per-token cap for direct transfers, and (`main` only) per-target selector policy | Centralized admin; pre-existing allowances and indirect `transferFrom` calls are outside the token cap; selector policy is unreleased and undeployed |
 | Pattern 3 | Agent voting and quorum-based approval | Centralized arbiter; no target allowlist or spending cap |
 
 The patterns are educational reference designs, not interchangeable production-ready payment systems.
@@ -405,7 +419,16 @@ The presence of test files does not, by itself, establish that tests have passed
 
 ### Clone the repository
 
-For the stable, citable release, clone the tagged version:
+Two different trees are documented in this README, and they do not behave
+identically. Pick one deliberately:
+
+- **Tagged release `v0.2.1`** (commit `060290d`): the latest published
+  release. It does **not** contain the selector policy described above.
+- **`main`** (commit `840fb3a` at the time of writing): unreleased
+  development. It contains the selector policy, which is a breaking change
+  relative to `v0.2.1` and is not deployed on the live Base Sepolia demo.
+
+For the tagged release:
 
 ```bash
 git clone --branch v0.2.1 https://github.com/meekail1996-a11y/miki-onchain-agent-patterns.git
@@ -413,8 +436,11 @@ cd miki-onchain-agent-patterns
 git submodule update --init --recursive
 ```
 
-To follow the latest development instead, clone without `--branch` (that checks
-out `main`).
+To follow `main` instead, clone without `--branch`.
+
+The test counts in the next section (241 Solidity, 306 Python) are the
+`main` counts. The `v0.2.1` tree reports 125 Solidity and 283 Python tests;
+if you cloned the tag, expect those numbers, not the ones below.
 
 ### Run it yourself
 
@@ -671,7 +697,9 @@ The third row is the honest boundary of the second: a daily cap is a rate limit,
 - [ ] Multisig or timelocked administrative controls.
 - [ ] An arbiter-transfer mechanism, so a lost arbiter key cannot freeze governance; this needs a redesign because `arbiter` is `immutable` today.
 - [ ] A separate agent-admission role for Pattern 3.
-- [ ] More flexible target and function-level policies.
+- [ ] More flexible policy configuration beyond the current per-target function-selector policy.
+- [x] Per-target function-selector policy with hard-denied selectors
+  (`main` only, unreleased, undeployed).
 - [ ] Broader ERC-20 outflow controls covering pre-existing allowances and indirect transferFrom flows.
 - [ ] Formal verification of critical execution properties.
 - [ ] Improved monitoring guidance.

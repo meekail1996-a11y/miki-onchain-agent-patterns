@@ -251,9 +251,49 @@ Verified values, all matching the expected deployment configuration:
 - Executor nonce: 0
 - Runtime code hashes match the pins in section 4.
 
-This verification does not demonstrate a real attributed transaction,
-a successful on-chain `execute()`, or an on-chain rejection; none has
-been recorded yet. The system remains an unaudited Base Sepolia
+At the time of this 2026-12-22 verification, no real attributed
+transaction, successful on-chain `execute()`, or on-chain rejection had
+been recorded yet; see section 12 for the later recorded proof pair.
+The system remains an unaudited Base Sepolia
 demonstration, not production-ready and not intended for real funds.
+
+## 12. Cap Enforcement Proof Pair — 2026-12-24 (recorded)
+
+Two signed Intents were submitted to the deployed Pattern2 Executor on
+Base Sepolia on 2026-12-24, after the verification in section 11. Values
+below are from the project's recorded evidence logs, not from a fresh
+independent check in this revision. Live explorer verification: NOT VERIFIED.
+
+### Rejected intent (above cap)
+
+- Amount: 11 OAGD (daily cap: 10 OAGD)
+- Transaction: [`0xb25a63f9c251fd25604497fa40f20f1dce9e0e31fa27ea46aa0f6b75a16f804a`](https://sepolia.basescan.org/tx/0xb25a63f9c251fd25604497fa40f20f1dce9e0e31fa27ea46aa0f6b75a16f804a)
+- Block: 76058047
+- Status: 0 (reverted)
+- Recorded revert reason: `TokenCapExceeded` (replayed with `eth_call` at
+  the parent block in the recorded log)
+- Recorded post-state (checked at block 76058202 in the recorded log):
+  executor balance 100 OAGD, executor nonce 0, daily spend 0. Independent
+  live verification of this post-state: NOT VERIFIED.
+
+### Executed intent (within cap)
+
+- Amount: 1 OAGD
+- Transaction: [`0x18e0340c60d52dc3bc8b0d37b581da90dcef44c6a044e7921597a81fb78327e7`](https://sepolia.basescan.org/tx/0x18e0340c60d52dc3bc8b0d37b581da90dcef44c6a044e7921597a81fb78327e7)
+- Block: 76060355
+- Status: 1 (success)
+- Recorded executor balance after: 99 OAGD
+- Recorded daily spend after: 1 of 10 OAGD
+- Recorded executor nonce after: 1
+
+### Scope of this proof
+
+- Testnet only (Base Sepolia, chain ID 84532); no real funds.
+- The contracts are unaudited; this is not production evidence.
+- The deployed executor predates the selector policy that exists on
+  `main`; this proof says nothing about selector-policy behavior.
+- Neither transaction carried an ERC-8021 attribution suffix in the
+  recorded logs; attributed transactions remain 0.
+- These transactions demonstrate execution and cap enforcement by the deployed Executor; they do not demonstrate transaction signing, submission, or broadcasting by the Agent. The Agent remains read-only ("dry_run").
 
 **Planner proposes. Executor enforces.**

@@ -8,6 +8,16 @@ While the project is at `0.x`, breaking changes may land in minor versions.
 
 ## [Unreleased]
 
+### Added
+
+- Selector policy in `Pattern2_BoundedAutonomy` (commit `c5a9a0f`, `main`
+  only): default-deny per-target selector grants via `setSelectorAllowed`,
+  with 30 selectors hard-denied even for the admin (listed in
+  `docs/security.md`). **Breaking change**: not in `v0.2.1`, not deployed on
+  the live Base Sepolia demo; existing deployments need a fresh deployment
+  and explicit selector grants. Test counts on `main` are 241 Solidity and
+  306 Python; `v0.2.1` reports 125 and 283.
+
 ### Fixed
 
 - Documentation accuracy corrections (release hygiene). The `v0.2.0` and

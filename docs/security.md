@@ -129,7 +129,11 @@ Known Limitations sections record what each control deliberately leaves uncovere
   a signature-revocation or key-rotation mechanism.
 - The cap is per calendar day (UTC) and resets on the first transaction of a new day. Spending the full cap just before midnight and again just after therefore permits up to twice the cap within seconds, while idle days do not accumulate allowance. `test/SecurityReview.t.sol` pins both edges.
 - Administrative authority is centralized and the `admin` address is `immutable`: no multisig or timelock is required, and losing the admin key permanently loses administrative control (pause, allowlist, and spending-cap changes).
-- The target allowlist restricts which contracts can be called, but does not validate the safety of individual functions or calldata sent to an allowed contract.
+- On `v0.2.1` and the deployed demo, the target allowlist restricts which
+  contracts can be called, but does not validate the safety of individual
+  functions or calldata sent to an allowed contract. On `main`, the selector
+  policy below additionally restricts callable selectors per target, but
+  still does not validate call arguments.
 - Reentrancy-focused tests cover specific attack scenarios; they do not prove that all possible reentrancy vulnerabilities have been eliminated.
 - Further adversarial testing and independent security review are necessary.
 
@@ -149,14 +153,50 @@ ERC-20 `transfer` issued by the executor to a token the admin registered with
   This does not constitute a general ban on token-specific authorization mechanisms or
   indirect calls that may move tokens.
 
-- **ERC-2612 `permit` is not blocked.** An allowlisted token's `permit` function can
-  therefore be called through the normal execution path. With standard OpenZeppelin
-  ERC20Permit, the signature must recover the declared token owner: an agent's ECDSA
-  signature cannot authorize the executor contract's balance by claiming the executor
-  as owner. A valid permit for an EOA owner authorizes that EOA's tokens, not the
-  executor's balance. These tests cover standard OpenZeppelin ERC20Permit only;
-  alternative permit implementations and contract-account authorization schemes
-  require separate review.
+- **Selector policy (`main` only, unreleased, not deployed).** Since commit
+  `c5a9a0f`, `main` is default-deny at the function level: a generic call
+  needs both an allowlisted target and an admin-granted `(target, selector)`
+  pair (`setSelectorAllowed` in `contracts/Pattern2_BoundedAutonomy.sol`).
+  Exactly 30 selectors are hard-denied in `_isHardDeniedSelector` and cannot
+  be granted, even by the admin: `transfer(address,uint256)` (metered-only),
+  `transferFrom(address,address,uint256)`, `approve(address,uint256)`,
+  `increaseAllowance(address,uint256)`, `decreaseAllowance(address,uint256)`,
+  `setApprovalForAll(address,bool)`, `multicall(bytes[])`,
+  `multicall(uint256,bytes[])`, `multicall(bytes32,bytes[])`,
+  `aggregate((address,bytes)[])`, `aggregate3((address,bool,bytes)[])`,
+  `aggregate3Value((address,bool,uint256,bytes)[])`,
+  `tryAggregate(bool,(address,bytes)[])`,
+  `blockAndAggregate((address,bytes)[])`,
+  `tryBlockAndAggregate(bool,(address,bytes)[])`, `batch(bytes[])`,
+  `batchCall(bytes[])`, `execute(address,uint256,bytes)`,
+  `execute(address,bytes)`, `forward(address,bytes)`,
+  `permit(address,address,uint256,uint256,uint8,bytes32,bytes32)`,
+  `permit(address,address,uint256,uint256,bool,uint8,bytes32,bytes32)`,
+  `safeTransferFrom(address,address,uint256)`,
+  `safeTransferFrom(address,address,uint256,bytes)`,
+  `transferAndCall(address,uint256,bytes)`, `authorizeOperator(address)`,
+  `send(address,uint256,bytes)`,
+  `operatorSend(address,address,uint256,bytes,bytes)`,
+  `safeTransferFrom(address,address,uint256,uint256,bytes)` and
+  `safeBatchTransferFrom(address,address,uint256[],uint256[],bytes)`.
+  `transfer` is the routing exception, not a grant exception: `execute`
+  diverts it to the metered path before the generic selector gate, where it
+  is accepted only for a registered token (`meteredTokenKnown`), with zero
+  native value, exactly 68-byte calldata, a valid signed intent, and the
+  amount charged against that token's daily cap (`tokenCapPerDay`); the
+  recipient is decoded but not separately allowlisted. The other diverted
+  selectors (`approve`, `increaseAllowance`, `transferFrom`) are refused on
+  that path with `TokenCallForbidden`.
+  This is a breaking change and needs a fresh deployment; the live Base
+  Sepolia executor and the `v0.2.1` release do **not** have it, so on those
+  trees `permit` is not blocked at the selector level (with standard
+  OpenZeppelin ERC20Permit the signature must still recover the declared
+  token owner, so an agent signature cannot authorize the executor's
+  balance by claiming the executor as owner).
+- **x402 boundary (unchanged).** With x402's "exact" scheme the payer signs
+  an EIP-3009 authorization and a facilitator submits it; without ERC-1271
+  support the Executor cannot be the payer, so its caps never see that
+  payment. No x402 or ERC-1271 coverage is claimed.
 - **The movements outside this path** are bounded by neither cap: an allowance that already
   existed when the policy was first relied on, and a target that pulls with `transferFrom`
   inside the executed call. `test_PreExistingAllowanceIsPulledWithoutAnyExecution` and
